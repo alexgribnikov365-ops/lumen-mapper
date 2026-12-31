@@ -1,0 +1,2786 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b0e14">
+<title>LUMEN Mapper ❄️ — Новогодняя версия · проекционное 3D-мэппинг</title>
+<style>
+:root{
+  --bg:#0b0e14; --panel:rgba(18,22,31,.94); --panel2:#171c27; --line:#242c3b;
+  --txt:#e8ecf3; --dim:#8b93a5; --acc:#43e0a0; --acc2:#ffb454; --danger:#ff5d5d;
+}
+*{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;height:100%;background:var(--bg);color:var(--txt);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Inter,system-ui,sans-serif;
+  font-size:13px; overflow:hidden; user-select:none; -webkit-user-select:none;}
+button{font-family:inherit;}
+#app{position:fixed;inset:0;overflow:hidden;}
+canvas.layer-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;}
+#glcanvas{z-index:1;}
+#uicanvas{z-index:2;touch-action:none;cursor:crosshair;}
+/* ---------- top bar ---------- */
+#topbar{position:absolute;top:0;left:0;right:0;height:46px;z-index:20;display:flex;align-items:center;
+  gap:6px;padding:0 8px;background:var(--panel);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--line);}
+.brand{font-weight:700;letter-spacing:.06em;margin:0 8px 0 2px;font-size:14px;}
+.brand span{color:var(--acc);font-weight:600;}
+.tb-group{display:flex;gap:6px;align-items:center;}
+.grow{flex:1;}
+.btn{background:#1a2130;border:1px solid var(--line);color:var(--txt);border-radius:9px;
+  padding:7px 11px;font-size:12.5px;cursor:pointer;white-space:nowrap;transition:background .15s,transform .05s;}
+.btn:active{transform:scale(.96);}
+.btn:hover{background:#222a3c;}
+.btn.on{background:var(--acc);color:#05170e;border-color:transparent;font-weight:700;}
+.btn.warn{background:#3a2318;border-color:#5a3520;color:#ffc08a;}
+.btn.icon{padding:7px 9px;}
+.mobile-only{display:none;}
+/* ---------- panels ---------- */
+.panel{position:absolute;z-index:20;background:var(--panel);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border:1px solid var(--line);border-radius:14px;overflow-y:auto;overflow-x:hidden;
+  transition:transform .22s ease,opacity .22s ease;}
+.panel::-webkit-scrollbar{width:8px;} .panel::-webkit-scrollbar-thumb{background:#2a3346;border-radius:4px;}
+#left{top:54px;left:8px;width:236px;max-width:44vw;bottom:52px;padding:8px;}
+#right{top:54px;right:8px;width:284px;max-width:52vw;bottom:52px;padding:10px;}
+h3.ptitle{margin:2px 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:var(--dim);}
+.sec{border-top:1px solid var(--line);padding:10px 2px 12px;margin-top:4px;}
+.sec:first-of-type{border-top:none;}
+.row{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;margin:7px 0;}
+.row label{color:var(--dim);font-size:12px;}
+.row .val{font-variant-numeric:tabular-nums;color:var(--txt);font-size:12px;}
+.row input[type=range]{grid-column:1/3;width:100%;accent-color:var(--acc);margin:0;}
+.row input[type=color]{width:44px;height:28px;border:1px solid var(--line);border-radius:7px;background:#0c1018;padding:1px;cursor:pointer;}
+.row select{background:#1a2130;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:5px 7px;font-size:12px;max-width:170px;}
+.row input[type=text]{background:#1a2130;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:12.5px;width:100%;}
+.row textarea{grid-column:1/3;width:100%;background:#1a2130;color:var(--txt);border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:12.5px;resize:vertical;font-family:inherit;}
+body.nytheme{--acc:#ff6b6b;--acc2:#ffd27a;}
+body.nytheme .brand span{color:#ffd27a;}
+body.nytheme #topbar{background:linear-gradient(180deg,rgba(34,16,20,.96),rgba(18,22,31,.94));}
+body.nytheme .btn.on{background:var(--acc);color:#1c0505;}
+.chk{display:flex;align-items:center;gap:8px;margin:7px 0;cursor:pointer;color:var(--txt);}
+.chk input{accent-color:var(--acc);width:16px;height:16px;}
+.btncol{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0;}
+.kindgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0;}
+.kindgrid .btn{padding:8px 4px;font-size:11.5px;text-align:center;line-height:1.35;}
+.kindgrid .btn small{display:block;color:inherit;opacity:.65;font-size:10px;}
+.btn.sel{outline:2px solid var(--acc);outline-offset:-1px;background:#16301f;}
+.note{color:var(--dim);font-size:11.5px;line-height:1.45;margin:6px 0;}
+.note b{color:var(--txt);}
+.hint{color:#5f6a80;font-size:11px;line-height:1.5;margin:6px 0;}
+details{margin:8px 0;border:1px solid var(--line);border-radius:10px;padding:0 0 4px;background:rgba(255,255,255,.02);}
+details summary{cursor:pointer;padding:8px 10px;font-size:12px;color:var(--acc2);list-style:none;}
+details summary::before{content:"▸ ";}
+details[open] summary::before{content:"▾ ";}
+details .inner{padding:2px 10px 8px;}
+/* ---------- layers list ---------- */
+.litem{display:flex;align-items:center;gap:6px;padding:7px 7px;border-radius:10px;border:1px solid transparent;
+  cursor:pointer;margin:4px 0;background:rgba(255,255,255,.03);}
+.litem.sel{border-color:var(--acc);background:rgba(67,224,160,.08);}
+.litem .tico{font-size:15px;width:22px;text-align:center;}
+.litem .lname{flex:1;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.litem.hidden-l .lname{opacity:.45;}
+.litem .mini{background:none;border:none;color:var(--dim);font-size:13px;padding:3px 4px;cursor:pointer;border-radius:6px;}
+.litem .mini:hover{color:var(--txt);background:rgba(255,255,255,.08);}
+/* ---------- bottom bar ---------- */
+#botbar{position:absolute;bottom:0;left:0;right:0;height:44px;z-index:20;display:flex;align-items:center;gap:7px;
+  padding:0 10px;background:var(--panel);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);}
+#botbar .btn{padding:6px 10px;}
+#fps{color:var(--dim);font-size:11px;min-width:52px;text-align:right;font-variant-numeric:tabular-nums;}
+#masterBright{width:90px;accent-color:var(--acc);}
+#btnBlack.act{background:var(--danger);color:#200;border-color:transparent;}
+#btnGridOut.act,#btnMic.act,#btnPlay.act{background:var(--acc2);color:#241300;border-color:transparent;}
+/* ---------- add menu / modal / toast ---------- */
+#addmenu{position:fixed;z-index:40;background:var(--panel2);border:1px solid var(--line);border-radius:12px;
+  padding:6px;display:none;min-width:230px;box-shadow:0 12px 40px rgba(0,0,0,.5);}
+#addmenu .mi{display:block;width:100%;text-align:left;background:none;border:none;color:var(--txt);padding:9px 10px;
+  border-radius:9px;cursor:pointer;font-size:12.5px;line-height:1.4;}
+#addmenu .mi:hover{background:#243044;}
+#addmenu .mi small{display:block;color:var(--dim);font-size:11px;}
+#modal{position:fixed;inset:0;z-index:60;background:rgba(4,6,10,.72);display:none;align-items:flex-start;justify-content:center;
+  overflow-y:auto;padding:24px 12px;backdrop-filter:blur(6px);}
+#modal .card{background:var(--panel2);border:1px solid var(--line);border-radius:16px;max-width:660px;width:100%;
+  padding:20px 22px;line-height:1.55;}
+#modal h2{margin:0 0 6px;font-size:19px;}
+#modal h4{color:var(--acc);margin:16px 0 4px;font-size:13.5px;}
+#modal p,#modal li{color:#c7cdd9;font-size:13px;}
+#modal .kbd{background:#0d1119;border:1px solid var(--line);border-radius:5px;padding:1px 6px;font-family:ui-monospace,monospace;font-size:11.5px;}
+#modal .close{margin-top:14px;width:100%;padding:11px;font-size:14px;}
+#toasts{position:fixed;bottom:58px;left:50%;transform:translateX(-50%);z-index:70;display:flex;flex-direction:column;gap:6px;align-items:center;pointer-events:none;}
+.toast{background:#0b0f16ee;border:1px solid var(--line);padding:9px 16px;border-radius:11px;font-size:12.5px;
+  box-shadow:0 8px 30px rgba(0,0,0,.5);max-width:86vw;text-align:center;animation:tin .18s ease;}
+@keyframes tin{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
+/* ---------- reveal / fullscreen floating buttons ---------- */
+#btnReveal{position:fixed;top:8px;right:8px;z-index:30;display:none;opacity:.45;}
+#btnReveal:hover{opacity:1;}
+body.playmode #topbar, body.playmode #botbar, body.playmode .panel, body.playmode #addmenu{display:none;}
+body.playmode #btnReveal{display:block;}
+body.outmode #topbar, body.outmode #botbar, body.outmode .panel, body.outmode #btnReveal, body.outmode #addmenu{display:none;}
+body.playmode #uicanvas{pointer-events:none;display:none;}
+#btnOutFull{position:fixed;top:8px;right:8px;z-index:30;display:none;opacity:.35;}
+body.outmode #btnOutFull{display:block;}
+body.outmode #uicanvas{pointer-events:none;display:none;}
+#fatal{position:fixed;inset:0;z-index:100;display:none;align-items:center;justify-content:center;padding:20px;text-align:center;background:var(--bg);}
+/* ---------- mobile ---------- */
+@media (max-width:1000px){
+  .mobile-only{display:inline-block;}
+  .desktop-only{display:none!important;}
+  #left{transform:translateX(-110%);opacity:0;pointer-events:none;}
+  #left.open{transform:none;opacity:1;pointer-events:auto;}
+  #right{transform:translateX(110%);opacity:0;pointer-events:none;}
+  #right.open{transform:none;opacity:1;pointer-events:auto;}
+  .btn{padding:8px 10px;font-size:12px;}
+  .brand{font-size:12.5px;margin-right:2px;}
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="glcanvas" class="layer-canvas"></canvas>
+  <canvas id="uicanvas" class="layer-canvas"></canvas>
+
+  <div id="topbar">
+    <div class="tb-group">
+      <button id="btnLayers" class="btn icon mobile-only" title="Слои">☰</button>
+      <div class="brand">LUMEN <span>Mapper ❄️</span></div>
+    </div>
+    <div class="tb-group">
+      <button id="btnAdd" class="btn">＋ Слой ▾</button>
+      <button id="btnUndo" class="btn icon desktop-only" title="Отменить (Ctrl+Z)">↺</button>
+      <button id="btnRedo" class="btn icon desktop-only" title="Вернуть (Ctrl+Y)">↻</button>
+    </div>
+    <div class="grow"></div>
+    <div class="tb-group">
+      <button id="btnEdit" class="btn on" title="Показать/скрыть редактор (E)">✏️ Правка</button>
+      <button id="btnNY" class="btn on" title="Новогодний режим: снег + тема">🎄</button>
+      <button id="btnDemo" class="btn desktop-only" title="Демо-шоу (обычное)">✨ Демо</button>
+      <button id="btnDemoNY" class="btn desktop-only" title="Новогоднее демо-шоу">🎆 НГ-шоу</button>
+      <button id="btnExport" class="btn icon desktop-only" title="Экспорт проекта">⬇</button>
+      <button id="btnImport" class="btn icon desktop-only" title="Импорт проекта">⬆</button>
+      <button id="btnProjWin" class="btn desktop-only" title="Отдельное окно для проектора">🖥 Проектор</button>
+      <button id="btnFull" class="btn icon" title="Полный экран выхода (F)">⛶</button>
+      <button id="btnHelp" class="btn icon" title="Справка">?</button>
+      <button id="btnProps" class="btn icon mobile-only" title="Свойства">⚙︎</button>
+    </div>
+  </div>
+
+  <aside id="left" class="panel">
+    <h3 class="ptitle">Слои (низ → верх)</h3>
+    <div id="layerList"></div>
+    <div class="hint">Слои рисуются снизу вверх: элемент ниже в списке — раньше по отрисовке.</div>
+    <div class="btncol">
+      <button class="btn" id="btnDupL">⧉ Дублировать</button>
+    </div>
+  </aside>
+
+  <aside id="right" class="panel">
+    <div id="props"></div>
+  </aside>
+
+  <div id="botbar">
+    <button id="btnPlay" class="btn" title="Пауза/плей (Пробел)">⏸ Пауза</button>
+    <button id="btnBlack" class="btn" title="Всё чёрным (B)">⬛ Чёрный</button>
+    <button id="btnGridOut" class="btn" title="Сетка совмещения поверх всего (G)">⊞ Сетка</button>
+    <button id="btnMic" class="btn icon" title="Микрофон — аудио-реактивность">🎤</button>
+    <button id="btnShot" class="btn icon" title="Снимок кадра (PNG)">📸</button>
+    <div class="grow"></div>
+    <span style="color:var(--dim)">☀️</span><input type="range" id="masterBright" min="0" max="2" step="0.01" value="1" title="Общая яркость">
+    <div id="fps">— fps</div>
+  </div>
+
+  <button id="btnReveal" class="btn icon" title="Показать редактор">✏️</button>
+  <button id="btnOutFull" class="btn icon" title="Во весь экран">⛶</button>
+
+  <div id="addmenu">
+    <button class="mi" data-t="quad">▭ Квад<small>4 угла, перспективная проекция — окна, двери, экраны</small></button>
+    <button class="mi" data-t="mesh">▦ Сетка<small>деформируемая mesh-поверхность — ткани, авто, углы</small></button>
+    <button class="mi" data-t="cube">🧊 Куб 3D<small>мэппинг на реальный объёмный объект с виртуальной камерой</small></button>
+    <button class="mi" data-t="text">🔤 Текст<small>поздравления, отсчёт до НГ, бегущая строка</small></button>
+  </div>
+
+  <div id="modal"><div class="card" id="modalCard"></div></div>
+  <div id="toasts"></div>
+  <div id="fatal"></div>
+
+  <input type="file" id="fileImage" accept="image/*" style="display:none">
+  <input type="file" id="fileVideo" accept="video/*" style="display:none">
+  <input type="file" id="fileProject" accept=".json,application/json" style="display:none">
+</div>
+
+<script>
+'use strict';
+(function(){
+
+/* ============================================================
+   LUMEN Mapper — проекционное 3D-мэппинг (WebGL, без зависимостей)
+   ============================================================ */
+
+const $ = id => document.getElementById(id);
+const glc = $('glcanvas'), uic = $('uicanvas');
+const isPopup = new URLSearchParams(location.search).get('out') === '1';
+if (isPopup) document.body.classList.add('outmode');
+const isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+
+/* ---------------- utils ---------------- */
+function el(tag, cls, text){ const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; }
+function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+function lerp(a,b,t){ return a+(b-a)*t; }
+function hex2rgb(h){ h=(h||'#fff').replace('#',''); if(h.length===3) h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2];
+  const n=parseInt(h,16); return [((n>>16)&255)/255,((n>>8)&255)/255,(n&255)/255]; }
+function dist(a,b){ const dx=a.x-b.x, dy=a.y-b.y; return Math.hypot(dx,dy); }
+function toast(msg, ms){
+  const t = el('div','toast', msg); $('toasts').append(t);
+  setTimeout(()=>{ t.style.opacity='0'; t.style.transition='opacity .3s'; setTimeout(()=>t.remove(), 320); }, ms||2600);
+}
+function download(name, text, mime){
+  try{
+    const b = new Blob([text], {type: mime||'application/json'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(b); a.download = name;
+    document.body.append(a); a.click();
+    setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 800);
+  }catch(e){ toast('Не удалось сохранить файл: '+e.message); }
+}
+function fatal(msg){
+  const f = $('fatal'); f.style.display='flex';
+  f.innerHTML = '<div style="max-width:520px"><h2 style="color:#ff5d5d">Ошибка запуска</h2><p>'+msg+'</p><p style="color:#8b93a5;font-size:12px">Попробуйте другой браузер (Chrome / Safari последней версии).</p></div>';
+}
+window.addEventListener('error', e => { console.error(e.error || e.message); });
+
+/* ---------------- stage ---------------- */
+const stage = { w: 1000, h: 562.5 };
+let canvasW = 2, canvasH = 2;
+function resize(){
+  const r = $('app').getBoundingClientRect();
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = Math.max(2, Math.round(r.width * dpr));
+  const h = Math.max(2, Math.round(r.height * dpr));
+  canvasW = w; canvasH = h;
+  glc.style.width = r.width+'px'; glc.style.height = r.height+'px';
+  uic.style.width = r.width+'px'; uic.style.height = r.height+'px';
+  if (glc.width !== w || glc.height !== h){ glc.width = w; glc.height = h; }
+  if (uic.width !== w || uic.height !== h){ uic.width = w; uic.height = h; }
+  const newH = Math.round(1000 * r.height / Math.max(1,r.width) * 100) / 100;
+  if (Math.abs(newH - stage.h) > 0.5 && stage.h > 1){
+    const sy = newH / stage.h;
+    for (const L of state.layers){
+      if (L.type === 'quad' || L.type === 'text') for (const c of L.corners) c.y *= sy;
+      if (L.type === 'mesh') for (const p of L.mesh.pts) p.y *= sy;
+      L.geoUid++;
+    }
+    stage.h = newH;
+    if (!view.user) fitView();
+  }
+}
+
+/* ---------------- state ---------------- */
+let idSeq = 1;
+function newId(){ return 'L' + (idSeq++) + '_' + Math.random().toString(36).slice(2,6); }
+const state = {
+  layers: [],
+  master: { brightness: 1, blackout: false, freeze: false, grid: false, nySnow: true, solo: null },
+  output: { bg: '#000000' }
+};
+const uiState = { sel: null, selPoint: null, faceTab: 0 };
+
+function defaultCorners(){ const x0=stage.w*0.16, x1=stage.w*0.84, y0=stage.h*0.16, y1=stage.h*0.84;
+  return [{x:x0,y:y0},{x:x1,y:y0},{x:x1,y:y1},{x:x0,y:y1}]; } // TL,TR,BR,BL (y вниз)
+function defaultMeshPts(n,m){ const x0=stage.w*0.16, x1=stage.w*0.84, y0=stage.h*0.16, y1=stage.h*0.84;
+  const pts=[]; for(let j=0;j<=m;j++) for(let i=0;i<=n;i++) pts.push({x:lerp(x0,x1,i/n), y:lerp(y0,y1,j/m)});
+  return pts; }
+function countType(t){ return state.layers.filter(l=>l.type===t).length + 1; }
+const CUBE_FACE_COLORS = ['#e05252','#52b4e0','#63e052','#e0c352','#b452e0','#e08a52'];
+
+function quadLayer(name){
+  return { id:newId(), name:name||('Квад '+countType('quad')), type:'quad', visible:true,
+    opacity:1, blend:'normal', brightness:1,
+    src:{kind:'pattern', variant:'grid', cell:8, c1:'#111418', c2:'#dfe6ee', fit:'stretch'},
+    corners:defaultCorners(),
+    mask:{on:false, pts:[{u:0.18,v:0.82},{u:0.82,v:0.82},{u:0.82,v:0.18},{u:0.18,v:0.18}]},
+    flipH:false, flipV:false, rot90:false,
+    geoUid:1, maskUid:1 };
+}
+function meshLayer(name, n, m){
+  n=n||6; m=m||6;
+  return { id:newId(), name:name||('Сетка '+countType('mesh')), type:'mesh', visible:true,
+    opacity:1, blend:'normal', brightness:1,
+    src:{kind:'pattern', variant:'grid', cell:8, c1:'#111418', c2:'#dfe6ee', fit:'stretch'},
+    mesh:{n:n, m:m, pts:defaultMeshPts(n,m)},
+    mask:{on:false, pts:[]},
+    flipH:false, flipV:false, rot90:false,
+    geoUid:1, maskUid:1 };
+}
+function textLayer(name){
+  const L = quadLayer(name || ('Текст ' + countType('text')));
+  L.type = 'text';
+  L.name = name || ('Текст ' + countType('text'));
+  L.src = {kind:'text', text:'С Новым годом! ❄️', size:100, color:'#ffffff', bg:'none', outline:true, outlineColor:'#000000', bold:true, align:'center', marquee:false, mSpeed:120, countdown:false, fit:'stretch'};
+  return L;
+}
+function cubeLayer(name){
+  return { id:newId(), name:name||('Куб 3D '+countType('cube')), type:'cube', visible:true,
+    opacity:1, blend:'normal', brightness:1,
+    cube:{ size:[1,1,1], pos:[0,0,0], rot:[0,24,0], fov:40,
+      cam:[0,0.7,3.4], target:[0,0,0], roll:0,
+      wire:true, wireW:0.5,
+      faces:[0,1,2,3,4,5].map(i=>({kind:'color', color:CUBE_FACE_COLORS[i]})) },
+    geoUid:1, maskUid:1 };
+}
+function defaultProject(){
+  const L = quadLayer('Экран');
+  const x0=stage.w*0.05, x1=stage.w*0.95, y0=stage.h*0.08, y1=stage.h*0.92;
+  L.corners = [{x:x0,y:y0},{x:x1,y:y0},{x:x1,y:y1},{x:x0,y:y1}];
+  return { layers:[L] };
+}
+function normalizeLayer(L){
+  const d = (L.type==='cube') ? cubeLayer(L.name) : (L.type==='mesh' ? meshLayer(L.name, L.mesh&&L.mesh.n||6, L.mesh&&L.mesh.m||6) : quadLayer(L.name));
+  const out = Object.assign({}, d, L);
+  out.id = L.id || newId();
+  out.opacity = clamp(+L.opacity==L.opacity?+L.opacity:1, 0, 1);
+  out.brightness = clamp(+L.brightness==L.brightness?+L.brightness:1, 0, 3);
+  out.blend = ['normal','add','screen','multiply'].includes(L.blend)?L.blend:'normal';
+  out.geoUid = (L.geoUid||1)+1; out.maskUid = (L.maskUid||1)+1;
+  if (out.type==='quad' && (!Array.isArray(L.corners) || L.corners.length!==4)) out.corners = defaultCorners();
+  if (out.type==='mesh'){
+    const n = clamp(L.mesh && L.mesh.n || 6, 1, 14), m = clamp(L.mesh && L.mesh.m || 6, 1, 14);
+    if (!L.mesh || !Array.isArray(L.mesh.pts) || L.mesh.pts.length !== (n+1)*(m+1) || L.mesh.n!==n || L.mesh.m!==m){
+      out.mesh = { n:n, m:m, pts:defaultMeshPts(n,m) };
+    }
+  }
+  if (out.type==='cube'){
+    const c = out.cube;
+    ['size','pos','rot','cam','target'].forEach(k=>{ if(!Array.isArray(c[k])||c[k].length!==3) c[k] = k==='size'?[1,1,1]:[0,0,0]; });
+    if (!Array.isArray(c.faces) || c.faces.length!==6) c.faces = CUBE_FACE_COLORS.map(cl=>({kind:'color', color:cl}));
+  }
+  if (!out.mask || typeof out.mask!=='object') out.mask = {on:false, pts:[]};
+  if (!Array.isArray(out.mask.pts)) out.mask.pts = [];
+  return out;
+}
+function applyState(s, keepSel){
+  if (!s || !Array.isArray(s.layers)) return;
+  state.layers = s.layers.map(normalizeLayer);
+  if (s.master) state.master = Object.assign(state.master, s.master);
+  if (s.output && s.output.bg) state.output.bg = s.output.bg;
+  const ids = new Set(state.layers.map(l=>l.id));
+  if (uiState.sel && !ids.has(uiState.sel)) uiState.sel = state.layers.length? state.layers[state.layers.length-1].id : null;
+  if (!keepSel) uiState.sel = state.layers.length? state.layers[state.layers.length-1].id : null;
+  uiState.selPoint = null;
+  if (!isPopup){ renderLayers(); renderProps(); }
+  scheduleAutosave(); syncSoon();
+}
+
+/* ---------------- media registry ---------------- */
+const media = new Map(); // id -> {id, kind, name, url, dataURL?}
+let popupMedia = new Map();
+let mediaSeq = 1;
+function getMedia(id){ return isPopup ? popupMedia.get(id) : media.get(id); }
+function addMediaFile(file, kind){
+  const id = 'M' + (mediaSeq++) + '_' + Math.random().toString(36).slice(2,5);
+  const url = URL.createObjectURL(file);
+  const entry = { id, kind, name: file.name || 'файл', url };
+  media.set(id, entry);
+  if (kind === 'image'){
+    const fr = new FileReader();
+    fr.onload = () => { const e = media.get(id); if (e){ e.dataURL = fr.result; scheduleAutosave(); } };
+    fr.readAsDataURL(file);
+  }
+  return id;
+}
+
+/* ================= WebGL ================= */
+let gl = null, glReady = false;
+let warpProg = null, procVbo = null, procFbo = null, procTex = null;
+const procPrograms = new Map();
+let whiteTex = null, gridTex = null, gridGeo = null;
+
+function initGL(){
+  gl = glc.getContext('webgl', {alpha:false, antialias:true, preserveDrawingBuffer:false})
+    || glc.getContext('experimental-webgl', {alpha:false, antialias:true});
+  if (!gl){ fatal('WebGL недоступен в этом браузере — приложение не сможет выводить изображение.'); return; }
+  const vsrc = `attribute vec2 aPos; attribute vec2 aUV; uniform vec2 uStage; varying vec2 vUV;
+    void main(){ vUV = aUV; gl_Position = vec4(aPos.x/uStage.x*2.0-1.0, 1.0-aPos.y/uStage.y*2.0, 0.0, 1.0); }`;
+  const fsrc = `#ifdef GL_FRAGMENT_PRECISION_HIGH
+    precision highp float;
+    #else
+    precision mediump float;
+    #endif
+    varying vec2 vUV;
+    uniform sampler2D uTex; uniform sampler2D uMask;
+    uniform float uOpacity, uBright, uHasMask, uSolid, uFit, uSX, uSY;
+    uniform vec3 uColor;
+    void main(){
+      vec2 fuv = vUV;
+      if (uFit > 0.5) fuv = (vUV - 0.5) * vec2(uSX, uSY) + 0.5;
+      float outA = 1.0;
+      if (uFit > 1.5 && (fuv.x < 0.0 || fuv.x > 1.0 || fuv.y < 0.0 || fuv.y > 1.0)) outA = 0.0;
+      vec4 c = (uSolid > 0.5) ? vec4(uColor, 1.0) : texture2D(uTex, fuv);
+      float m = (uHasMask > 0.5) ? texture2D(uMask, vUV).a : 1.0;
+      c.rgb = clamp(c.rgb * uBright, 0.0, 1.0);
+      gl_FragColor = vec4(c.rgb, c.a * uOpacity * outA * m);
+    }`;
+  warpProg = makeProg(vsrc, fsrc, [['aPos',0],['aUV',1]]);
+  warpProg.u = {};
+  ['uStage','uTex','uMask','uOpacity','uBright','uHasMask','uSolid','uFit','uSX','uSY','uColor'].forEach(n=>{
+    warpProg.u[n] = gl.getUniformLocation(warpProg.p, n);
+  });
+  // fullscreen quad for procedural passes
+  procVbo = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, procVbo);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1, 1,-1, -1,1, 1,1]), gl.STATIC_DRAW);
+  // shared procedural FBO 512x512
+  procFbo = gl.createFramebuffer();
+  procTex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, procTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 512, 512, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+  texParams();
+  gl.bindFramebuffer(gl.FRAMEBUFFER, procFbo);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, procTex, 0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  whiteTex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, whiteTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255,255,255,255]));
+  texParams();
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+  buildGridTex();
+  glReady = true;
+  rt.clear();
+}
+function texParams(){
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+}
+function compileShader(type, src){
+  const s = gl.createShader(type);
+  gl.shaderSource(s, src); gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)){
+    const log = gl.getShaderInfoLog(s);
+    console.error('Shader compile error:', log, '\n', src.split('\n').map((l,i)=>(i+1)+': '+l).join('\n'));
+    throw new Error('shader: '+log);
+  }
+  return s;
+}
+function makeProg(vs, fs, attribs){
+  const p = gl.createProgram();
+  const v = compileShader(gl.VERTEX_SHADER, vs), f = compileShader(gl.FRAGMENT_SHADER, fs);
+  gl.attachShader(p, v); gl.attachShader(p, f);
+  (attribs||[]).forEach(([name, loc]) => gl.bindAttribLocation(p, loc, name));
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error('link: '+gl.getProgramInfoLog(p));
+  return { p };
+}
+glc.addEventListener('webglcontextlost', e => { e.preventDefault(); glReady = false; console.warn('WebGL context lost'); });
+glc.addEventListener('webglcontextrestored', () => { try{ initGL(); }catch(e){ fatal('Не удалось восстановить WebGL: '+e.message); } });
+
+/* ---------------- procedural shaders (генеративные эффекты) ---------------- */
+const NOISE = `
+float hash21(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
+float vnoise(vec2 p){
+  vec2 i = floor(p), f = fract(p);
+  vec2 u = f*f*(3.0-2.0*f);
+  float a = hash21(i), b = hash21(i+vec2(1.0,0.0)), c = hash21(i+vec2(0.0,1.0)), d = hash21(i+vec2(1.0,1.0));
+  return mix(mix(a,b,u.x), mix(c,d,u.x), u.y);
+}
+float fbm(vec2 p){ float v = 0.0; float a = 0.5; for (int i = 0; i < 4; i++){ v += a*vnoise(p); p *= 2.03; a *= 0.5; } return v; }
+`;
+const SHADERS = [
+  { id:'plasma', name:'Плазма', cA:'#ff2fb3', cB:'#12d0ff', code:`
+vec3 P(vec2 uv){
+  vec2 p = uv * u_scale;
+  float t = u_time;
+  float v = sin(p.x*6.2832 + t) + sin((p.y + t*0.7)*5.0)
+          + sin((p.x + p.y)*4.0 + t*1.3) + sin(length(p - 0.5)*10.0 - t*1.7);
+  float m = 0.5 + 0.5*sin(v*1.3);
+  vec3 col = mix(u_cA, u_cB, m);
+  col += 0.10 * vec3(sin(v), sin(v+2.094), sin(v+4.188));
+  return col * (0.82 + 0.35*u_audio);
+}`},
+  { id:'liquid', name:'Жидкость', cA:'#0b3c8f', cB:'#25e0c8', code:`
+vec3 P(vec2 uv){
+  vec2 p = (uv - 0.5) * u_scale + 0.5;
+  float t = u_time * 0.35;
+  vec2 q = vec2(fbm(p*3.0 + t), fbm(p*3.0 + vec2(5.2,1.3) - t));
+  vec2 r = vec2(fbm(p*3.0 + 4.0*q + vec2(1.7,9.2) + 0.15*t), fbm(p*3.0 + 4.0*q + vec2(8.3,2.8) - 0.12*t));
+  float f = fbm(p*3.0 + 4.0*r);
+  vec3 col = mix(u_cA, u_cB, clamp(f*f*2.2, 0.0, 1.0));
+  col = mix(col, u_cB*1.25, clamp(length(q)*0.5, 0.0, 1.0)*0.45);
+  return col * (0.82 + 0.4*u_audio);
+}`},
+  { id:'kaleido', name:'Калейдоскоп', cA:'#7a5cff', cB:'#c6ff4e', code:`
+vec3 P(vec2 uv){
+  vec2 p = uv - 0.5;
+  float seg = 6.2832/6.0;
+  float a = atan(p.y, p.x);
+  float r = length(p);
+  a = abs(mod(a, seg) - seg*0.5);
+  vec2 q = vec2(cos(a), sin(a)) * r * u_scale * 8.0;
+  q += vec2(u_time*0.4, -u_time*0.3);
+  float n = fbm(q*0.8);
+  vec3 col = mix(u_cA, u_cB, smoothstep(0.25, 0.85, n));
+  return col * smoothstep(0.75, 0.12, r) * (0.85 + 0.5*u_audio);
+}`},
+  { id:'tunnel', name:'Туннель', cA:'#ff9a3c', cB:'#3a0d5c', code:`
+vec3 P(vec2 uv){
+  vec2 p = (uv - 0.5) * 2.0 * max(u_scale, 0.2);
+  float r = length(p) + 0.001;
+  float a = atan(p.y, p.x) / 3.1416;
+  float d = 0.35 / r;
+  float n = fbm(vec2(a*3.0, d*1.5 - u_time*0.8));
+  vec3 col = mix(u_cB, u_cA, clamp(n*1.5, 0.0, 1.0));
+  col *= smoothstep(1.7, 0.1, r);
+  col += u_cA * smoothstep(0.14, 0.0, r) * (0.55 + u_audio);
+  return col;
+}`},
+  { id:'stars', name:'Звёзды', cA:'#ffffff', cB:'#101a3a', code:`
+vec3 P(vec2 uv){
+  vec3 col = u_cB * 0.14;
+  for (int L = 0; L < 3; L++){
+    float fl = float(L) + 1.0;
+    vec2 p = uv * (3.0*fl) * max(u_scale,0.2) + vec2(fl*17.0, fl*9.0);
+    vec2 i = floor(p), f = fract(p);
+    float h = hash21(i);
+    vec2 sp = vec2(hash21(i+7.1), hash21(i+3.7));
+    float d = length(f - sp);
+    float tw = 0.5 + 0.5*sin(u_time*(1.0+h*2.0) + h*40.0);
+    float s = smoothstep(0.09, 0.0, d) * tw / fl;
+    col += mix(u_cA, vec3(1.0), 0.3*h) * s;
+  }
+  return col * (0.9 + 0.9*u_audio);
+}`},
+  { id:'aurora', name:'Аврора', cA:'#43e0a0', cB:'#7a5cff', code:`
+vec3 P(vec2 uv){
+  vec3 col = u_cB * 0.05;
+  for (int i = 0; i < 3; i++){
+    float fi = float(i);
+    float y = 0.55 + 0.22*sin(uv.x*(2.0+fi)*max(u_scale,0.2) + u_time*(0.3+0.13*fi) + fi*2.1);
+    y += 0.12*(fbm(vec2(uv.x*3.0, u_time*0.2 + fi)) - 0.5);
+    float band = exp(-abs(uv.y - y)*(5.0 + fi*2.0));
+    float n = fbm(vec2(uv.x*4.0 + fi*9.0, uv.y*2.0 - u_time*0.3));
+    col += mix(u_cA, u_cB, fi*0.5) * band * (0.35 + 0.65*n);
+  }
+  return col * (0.85 + 0.55*u_audio);
+}`},
+  { id:'fire', name:'Огонь', cA:'#ff9a3c', cB:'#8f1020', code:`
+vec3 P(vec2 uv){
+  vec2 p = vec2(uv.x*u_scale*3.0, uv.y*u_scale*2.5 - u_time*1.1);
+  float n = fbm(p + vec2(0.0, fbm(p*0.7)*1.5));
+  float f = clamp((1.0 - uv.y)*1.25 - n*0.85, 0.0, 1.0);
+  vec3 col = mix(u_cB*0.35, u_cA, pow(f, 1.5));
+  col += vec3(1.0, 0.85, 0.55) * pow(max(f-0.55, 0.0)*2.2, 2.0) * (0.5 + u_audio);
+  col *= smoothstep(1.05, 0.15, uv.y + 0.12);
+  return col;
+}`},
+  { id:'pulse', name:'Пульс (аудио)', cA:'#12d0ff', cB:'#ff2fb3', code:`
+vec3 P(vec2 uv){
+  vec2 p = uv - 0.5;
+  float r = length(p) * 2.0;
+  float e = fract(u_time*0.35);
+  float ring = exp(-abs(r - e)*14.0) * (1.0 - e);
+  float glow = exp(-r*3.5) * (0.35 + 1.3*u_audio);
+  vec3 col = u_cA*glow + u_cB*ring*(0.4 + 1.2*u_audio);
+  float a2 = atan(p.y, p.x);
+  col += u_cA * 0.14 * max(0.0, sin(a2*8.0 + u_time*2.0)) * smoothstep(1.0, 0.3, r);
+  return col;
+}`},
+  { id:'snowfall', name:'❄️ Снегопад', cA:'#ffffff', cB:'#0a1a3a', code:`
+vec3 P(vec2 uv){
+  vec3 col = u_cB * 0.28;
+  for (int L = 0; L < 3; L++){
+    float fl = float(L) + 1.0;
+    vec2 p = uv * fl * max(u_scale, 0.2);
+    p.y -= u_time * (0.28 + 0.12*fl);
+    p.x += sin(u_time*0.5 + fl*3.0 + uv.y*7.0)*0.18;
+    vec2 i = floor(p*7.0), f = fract(p*7.0);
+    float h = hash21(i);
+    vec2 sp = vec2(hash21(i+4.2), hash21(i+8.4));
+    float d = length(f - sp);
+    float tw = 0.6 + 0.4*sin(u_time*2.0 + h*30.0);
+    col += vec3(0.92, 0.96, 1.0) * smoothstep(0.09/fl, 0.0, d) * tw / fl;
+  }
+  col *= (0.85 + 0.4*u_audio);
+  return col;
+}`},
+  { id:'fireworks', name:'🎆 Салют', cA:'#ffd27a', cB:'#0a1230', code:`
+vec3 P(vec2 uv){
+  vec3 col = u_cB * 0.05;
+  for (int k = 0; k < 3; k++){
+    float fk = float(k);
+    vec2 cell = vec2(3.0 + fk*1.6, 2.0 + fk);
+    vec2 id = floor(uv*cell + vec2(fk*13.1, fk*7.7));
+    vec2 f = fract(uv*cell + vec2(fk*13.1, fk*7.7));
+    float h = hash21(id + fk*31.7);
+    float h2 = hash21(id + vec2(19.19, 7.31));
+    vec2 ctr = vec2(hash21(id+3.3), hash21(id+9.9))*0.72 + 0.14;
+    float T = fract(u_time*(0.16 + 0.1*h) + h2);
+    vec2 d = f - ctr;
+    float r = length(d);
+    float ang = atan(d.y, d.x);
+    float rays = 0.45 + 0.55*sin(ang*(5.0 + floor(h*7.0)*4.0) + h*40.0);
+    rays = pow(rays, 3.0);
+    float shell = exp(-abs(r - T*0.42)*22.0);
+    float fade = (1.0 - T)*(1.0 - T);
+    float flash = exp(-r*34.0)*exp(-T*7.0)*2.2;
+    col += mix(u_cA, vec3(1.0, 0.5 + 0.5*h2, 0.55), 0.35 + 0.4*h) * (shell*rays*fade*1.7 + flash);
+  }
+  col += u_cA * exp(-length(uv-0.5)*5.0) * 0.12 * (0.6 + u_audio);
+  return col;
+}`},
+  { id:'garland', name:'💡 Гирлянда', cA:'#ffffff', cB:'#050a18', code:`
+vec3 P(vec2 uv){
+  vec3 col = u_cB * 0.04;
+  float dens = max(6.0, u_scale*14.0);
+  for (int r = 0; r < 3; r++){
+    float fr = float(r);
+    float yRow = 0.25 + fr*0.25;
+    float xc = uv.x*dens;
+    float idx = floor(xc);
+    float sag = sin((idx+0.5)/dens*6.2832 + fr*1.3)*0.05;
+    vec2 bulb = vec2((idx+0.5)/dens, yRow + sag);
+    float d = length((uv - bulb)*vec2(1.0, 1.5));
+    float hue = idx*0.131 + fr*0.37 + u_time*0.08;
+    vec3 bc = 0.55 + 0.45*cos(6.2832*(hue + vec3(0.0, 0.33, 0.67)));
+    float chase = 0.5 + 0.5*sin(u_time*2.6 + idx*0.7 + fr*2.1);
+    float glow = exp(-d*24.0)*(0.25 + chase);
+    float halo = exp(-d*5.0)*0.22*chase;
+    col += bc*(glow*1.5 + halo);
+    float wire = exp(-abs(uv.y - (yRow + sin(uv.x/dens*6.2832 + fr*1.3)*0.05))*150.0)*0.10;
+    col += wire*vec3(0.38, 0.32, 0.26);
+  }
+  col *= (0.8 + 0.7*u_audio);
+  return col;
+}`},
+  { id:'frost', name:'❄️ Морозные узоры', cA:'#eaf6ff', cB:'#0a2a5e', code:`
+vec3 P(vec2 uv){
+  vec2 p = (uv - 0.5)*max(u_scale, 0.1)*5.0;
+  float n = fbm(p + fbm(p*1.7)*1.8);
+  float cry = pow(clamp(1.0 - abs(n - 0.5)*2.4, 0.0, 1.0), 3.0);
+  float n2 = fbm(p*2.3 - 10.0 + u_time*0.03);
+  float cry2 = pow(clamp(1.0 - abs(n2 - 0.5)*3.0, 0.0, 1.0), 4.0);
+  vec3 col = mix(u_cB, u_cA, cry*0.85 + cry2*0.5);
+  col += vec3(0.7, 0.85, 1.0)*cry2*0.35;
+  return col * (0.85 + 0.4*u_audio);
+}`}
+];
+function procProgram(preset){
+  let pr = procPrograms.get(preset.id);
+  if (pr) return pr;
+  const vsrc = `attribute vec2 aP; varying vec2 vUV; void main(){ vUV = aP*0.5+0.5; gl_Position = vec4(aP, 0.0, 1.0); }`;
+  const fsrc = `#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+varying vec2 vUV;
+uniform float u_time; uniform float u_audio; uniform float u_scale;
+uniform vec3 u_cA; uniform vec3 u_cB;
+` + NOISE + preset.code + `
+void main(){ vec3 c = P(vUV); gl_FragColor = vec4(clamp(c, 0.0, 1.0), 1.0); }`;
+  try{
+    pr = makeProg(vsrc, fsrc, [['aP',0]]);
+    pr.u = {};
+    ['u_time','u_audio','u_scale','u_cA','u_cB'].forEach(n=>{ pr.u[n] = gl.getUniformLocation(pr.p, n); });
+  }catch(e){
+    console.error('Пресет эффектов «'+preset.name+'» не скомпилировался:', e.message);
+    pr = null;
+  }
+  procPrograms.set(preset.id, pr);
+  return pr;
+}
+
+/* ---------------- clock & audio ---------------- */
+let clock = 0, lastT = 0;
+const audio = { ctx:null, analyser:null, data:null, level:0, on:false };
+function simLevel(){ return 0.22 + 0.16*Math.sin(clock*1.7) + 0.06*Math.sin(clock*4.3); }
+async function micOn(){
+  if (audio.on) return;
+  try{
+    const stream = await navigator.mediaDevices.getUserMedia({ audio:true });
+    audio.ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const src = audio.ctx.createMediaStreamSource(stream);
+    audio.analyser = audio.ctx.createAnalyser();
+    audio.analyser.fftSize = 512;
+    audio.data = new Uint8Array(audio.analyser.fftSize);
+    src.connect(audio.analyser);
+    audio.on = true;
+    $('btnMic').classList.add('act');
+    toast('🎤 Микрофон включён — эффекты с «аудио» реагируют на звук');
+  }catch(e){
+    toast('Микрофон недоступен: ' + e.message);
+  }
+}
+function micOff(){
+  audio.on = false;
+  if (audio.ctx){ try{ audio.ctx.close(); }catch(e){} audio.ctx = null; audio.analyser = null; }
+  $('btnMic').classList.remove('act');
+}
+function updateAudio(){
+  if (!audio.on || !audio.analyser) return;
+  audio.analyser.getByteTimeDomainData(audio.data);
+  let sum = 0;
+  for (let i = 0; i < audio.data.length; i++){ const v = (audio.data[i]-128)/128; sum += v*v; }
+  const rms = Math.sqrt(sum / audio.data.length);
+  audio.level = clamp(lerp(audio.level, rms*3.2, 0.35), 0, 1);
+}
+
+/* ---------------- source slots ---------------- */
+const rt = new Map(); // layerId -> runtime
+function ensureRT(L){
+  let r = rt.get(L.id);
+  if (!r){ r = { slots:{}, geoKey:null, geo:null }; rt.set(L.id, r); }
+  return r;
+}
+const cam = { stream:null, refs:0 };
+async function camOpen(facing){
+  if (!cam.stream){
+    try{
+      cam.stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode: facing||'environment' }, audio:false });
+    }catch(e){
+      try{ cam.stream = await navigator.mediaDevices.getUserMedia({ video:true }); }
+      catch(e2){ toast('Камера недоступна: ' + e2.message); return null; }
+    }
+  }
+  return cam.stream;
+}
+function camRelease(){
+  cam.refs = Math.max(0, cam.refs-1);
+  if (cam.refs === 0 && cam.stream){
+    try{ cam.stream.getTracks().forEach(tr => tr.stop()); }catch(e){}
+    cam.stream = null;
+  }
+}
+function invalidateSlots(){
+  for (const r of rt.values()){
+    if (r.slots){
+      for (const k of Object.keys(r.slots)) disposeSlot(r.slots[k]);
+      r.slots = {};
+    }
+  }
+}
+function makeTex(){
+  const t = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  texParams();
+  return t;
+}
+function buildSlot(src){
+  const s = { kind: src.kind, tex: makeTex(), needUp:true, aspect:1, ready:false };
+  if (src.kind === 'image'){
+    const m = getMedia(src.fileId);
+    if (!m){ s.missing = true; return s; }
+    const img = new Image();
+    s.img = img;
+    img.onload = () => { s.ready = true; s.needUp = true; s.aspect = (img.naturalWidth||1)/(img.naturalHeight||1); };
+    img.onerror = () => { s.missing = true; };
+    img.src = m.url;
+  } else if (src.kind === 'video'){
+    const m = getMedia(src.fileId);
+    if (!m){ s.missing = true; return s; }
+    const v = document.createElement('video');
+    s.video = v;
+    v.loop = true; v.muted = true; v.playsInline = true; v.setAttribute('playsinline','');
+    v.addEventListener('loadeddata', () => {
+      s.ready = true; s.aspect = (v.videoWidth||16)/(v.videoHeight||9);
+      const pr = v.play(); if (pr && pr.catch) pr.catch(()=>{ s.tapNeeded = true; });
+    });
+    v.addEventListener('error', () => { s.missing = true; });
+    v.src = m.url;
+    v.load();
+  } else if (src.kind === 'camera'){
+    s.usesCam = true; cam.refs++;
+    camOpen().then(stream => {
+      if (s.dead) return;
+      if (!stream){ s.usesCam = false; camRelease(); return; }
+      const v = document.createElement('video');
+      s.video = v;
+      v.muted = true; v.playsInline = true; v.setAttribute('playsinline','');
+      v.srcObject = stream;
+      v.addEventListener('loadeddata', () => { s.ready = true; s.aspect = (v.videoWidth||16)/(v.videoHeight||9); });
+      const pr = v.play(); if (pr && pr.catch) pr.catch(()=>{});
+    });
+  } else if (src.kind === 'text'){
+    s.canvas = document.createElement('canvas');
+    s.canvas.width = 1024; s.canvas.height = 256;
+    s.cctx = s.canvas.getContext('2d');
+    s.ready = true;
+  } else if (src.kind === 'gradient' || src.kind === 'pattern'){
+    s.canvas = document.createElement('canvas');
+    s.canvas.width = s.canvas.height = (src.kind==='gradient') ? 256 : 512;
+    s.cctx = s.canvas.getContext('2d');
+    s.ready = true;
+  } else if (src.kind === 'color'){
+    s.ready = true;
+  }
+  return s;
+}
+function disposeSlot(s){
+  if (!s) return;
+  s.dead = true;
+  if (s.tex){ try{ gl.deleteTexture(s.tex); }catch(e){} }
+  if (s.video){
+    try{ s.video.pause(); }catch(e){}
+    if (s.usesCam){ try{ s.video.srcObject = null; }catch(e){} camRelease(); s.usesCam = false; }
+    else { try{ s.video.removeAttribute('src'); s.video.load(); }catch(e){} }
+  }
+}
+function slotRT(L, slotName, src){
+  const r = ensureRT(L);
+  let s = r.slots[slotName];
+  const key = JSON.stringify(src);
+  if (!s || s.key !== key){
+    disposeSlot(s);
+    s = buildSlot(src);
+    s.key = key;
+    r.slots[slotName] = s;
+  }
+  s.src = src;
+  return s;
+}
+function drawGradientCanvas(s){
+  const src = s.src, x = s.cctx, w = s.canvas.width, h = s.canvas.height;
+  const ang = ((src.angle||0) * Math.PI) / 180;
+  const cx = w/2, cy = h/2, r = Math.max(w,h)/2;
+  const g = x.createLinearGradient(cx - Math.cos(ang)*r, cy - Math.sin(ang)*r, cx + Math.cos(ang)*r, cy + Math.sin(ang)*r);
+  const t = (clock * (src.speed||0.5)) % 2;
+  const m = 0.5 + 0.5*Math.sin(t*Math.PI);
+  g.addColorStop(0, src.cA || '#222');
+  g.addColorStop(clamp(m, 0.05, 0.95), src.cB || '#eee');
+  g.addColorStop(1, src.cA || '#222');
+  x.fillStyle = g;
+  x.fillRect(0, 0, w, h);
+}
+function nyCountdownText(){
+  const now = new Date();
+  if (now.getMonth() === 0 && now.getDate() === 1) return '🎉 С НОВЫМ ' + now.getFullYear() + ' ГОДОМ! 🎉';
+  const y = now.getFullYear();
+  const target = new Date(y+1, 0, 1, 0, 0, 0);
+  let s = Math.max(0, Math.floor((target - now)/1000));
+  const d = Math.floor(s/86400); s -= d*86400;
+  const h = Math.floor(s/3600); s -= h*3600;
+  const m = Math.floor(s/60); s -= m*60;
+  const p2 = n => (n<10?'0':'') + n;
+  return '⏳ До ' + (y+1) + ' года: ' + d + ' дн ' + p2(h) + ':' + p2(m) + ':' + p2(s);
+}
+function drawTextCanvas(s){
+  const src = s.src;
+  let text = (src.text == null || src.text === '') ? 'С Новым годом! ❄️' : src.text;
+  if (src.countdown) text = nyCountdownText();
+  const lines = String(text).split('\n');
+  const x = s.cctx;
+  let fs = clamp(src.size || 80, 12, 300);
+  let font = (src.bold === false ? '' : 'bold ') + fs + 'px -apple-system, system-ui, sans-serif';
+  x.font = font;
+  const lh0 = fs*1.25, pad0 = fs*0.35;
+  let maxW = 10;
+  for (const ln of lines) maxW = Math.max(maxW, x.measureText(ln).width);
+  const capW0 = (src.marquee || src.countdown) ? 1024 : 2048;
+  if (!src.marquee && maxW > capW0 - pad0*2){
+    fs = Math.max(14, Math.floor(fs * (capW0 - pad0*2) / maxW));
+    font = (src.bold === false ? '' : 'bold ') + fs + 'px -apple-system, system-ui, sans-serif';
+  }
+  const lh = fs*1.25, pad = fs*0.35;
+  maxW = 10;
+  x.font = font;
+  for (const ln of lines) maxW = Math.max(maxW, x.measureText(ln).width);
+  const capW = (src.marquee || src.countdown) ? 1024 : 2048;
+  const W = src.marquee ? 1024 : Math.min(capW, Math.ceil(maxW + pad*2));
+  const H = Math.min(1024, Math.ceil(lh*lines.length + pad*2));
+  if (s.canvas.width !== W) s.canvas.width = W;
+  if (s.canvas.height !== H) s.canvas.height = H;
+  x.clearRect(0, 0, W, H);
+  if (src.bg && src.bg !== 'none'){ x.fillStyle = src.bg; x.fillRect(0, 0, W, H); }
+  x.font = font;
+  x.textBaseline = 'middle';
+  for (let i = 0; i < lines.length; i++){
+    const ln = lines[i];
+    const y = pad/2 + lh/2 + i*lh;
+    let dx = W/2;
+    if (src.marquee){
+      const tw = x.measureText(ln).width;
+      dx = W - ((clock*(src.mSpeed || 120)) % (W + tw));
+      x.textAlign = 'left';
+    } else {
+      x.textAlign = (src.align === 'left') ? 'left' : (src.align === 'right') ? 'right' : 'center';
+      dx = (src.align === 'left') ? pad : (src.align === 'right') ? W - pad : W/2;
+    }
+    if (src.outline){
+      x.lineWidth = Math.max(2, fs*0.08);
+      x.strokeStyle = src.outlineColor || '#000000';
+      x.lineJoin = 'round';
+      x.strokeText(ln, dx, y);
+    }
+    x.fillStyle = src.color || '#ffffff';
+    x.fillText(ln, dx, y);
+  }
+}
+function drawPatternCanvas(s){
+  const src = s.src, x = s.cctx, w = s.canvas.width, h = s.canvas.height;
+  const c1 = src.c1 || '#111418', c2 = src.c2 || '#dfe6ee';
+  x.fillStyle = c1; x.fillRect(0, 0, w, h);
+  const N = clamp(Math.round(src.cell || 8), 2, 24);
+  x.strokeStyle = c2;
+  if (src.variant === 'checker'){
+    const cw = w/N, ch = h/N;
+    x.fillStyle = c2;
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++)
+      if ((i+j) % 2 === 0) x.fillRect(i*cw, j*ch, cw+0.5, ch+0.5);
+  } else if (src.variant === 'dots'){
+    x.fillStyle = c2;
+    const cw = w/N, r = cw*0.18;
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++){
+      x.beginPath(); x.arc((i+0.5)*cw, (j+0.5)*cw, r, 0, 6.2832); x.fill();
+    }
+  } else if (src.variant === 'target'){
+    x.lineWidth = 3;
+    for (let k = 1; k <= 4; k++){
+      x.beginPath(); x.arc(w/2, h/2, w*0.09*k, 0, 6.2832); x.stroke();
+    }
+    x.lineWidth = 2;
+    x.beginPath(); x.moveTo(w/2, 0); x.lineTo(w/2, h); x.moveTo(0, h/2); x.lineTo(w, h/2); x.stroke();
+    x.strokeStyle = '#ff453a';
+    x.lineWidth = 4;
+    x.beginPath(); x.moveTo(w/2-14, h/2); x.lineTo(w/2+14, h/2); x.moveTo(w/2, h/2-14); x.lineTo(w/2, h/2+14); x.stroke();
+  } else { // grid
+    const cw = w/N;
+    x.lineWidth = 2;
+    for (let i = 0; i <= N; i++){
+      x.beginPath(); x.moveTo(i*cw, 0); x.lineTo(i*cw, h); x.stroke();
+      x.beginPath(); x.moveTo(0, i*cw); x.lineTo(w, i*cw); x.stroke();
+    }
+    x.lineWidth = 6;
+    x.strokeRect(3, 3, w-6, h-6);
+    x.strokeStyle = '#ff453a';
+    x.lineWidth = 3;
+    x.beginPath(); x.moveTo(w/2-20, h/2); x.lineTo(w/2+20, h/2); x.moveTo(w/2, h/2-20); x.lineTo(w/2, h/2+20); x.stroke();
+  }
+}
+function uploadCanvas(s){
+  gl.bindTexture(gl.TEXTURE_2D, s.tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, s.canvas);
+}
+function renderProc(s){
+  const preset = SHADERS.find(p => p.id === (s.src.preset || 'plasma')) || SHADERS[0];
+  const pr = procProgram(preset);
+  if (!pr) return { tex: whiteTex, aspect: 1 };
+  gl.bindFramebuffer(gl.FRAMEBUFFER, procFbo);
+  gl.viewport(0, 0, 512, 512);
+  gl.disable(gl.BLEND);
+  gl.useProgram(pr.p);
+  const speed = s.src.speed == null ? 1 : s.src.speed;
+  gl.uniform1f(pr.u.u_time, ((clock * speed) % 600 + 600) % 600);
+  const au = s.src.audio ? (audio.on ? audio.level : simLevel()) : 0;
+  gl.uniform1f(pr.u.u_audio, au);
+  gl.uniform1f(pr.u.u_scale, s.src.scale == null ? 1 : s.src.scale);
+  const cA = hex2rgb(s.src.cA || preset.cA), cB = hex2rgb(s.src.cB || preset.cB);
+  gl.uniform3f(pr.u.u_cA, cA[0], cA[1], cA[2]);
+  gl.uniform3f(pr.u.u_cB, cB[0], cB[1], cB[2]);
+  gl.bindBuffer(gl.ARRAY_BUFFER, procVbo);
+  gl.enableVertexAttribArray(0);
+  gl.disableVertexAttribArray(1);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 8, 0);
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, canvasW, canvasH);
+  return { tex: procTex, aspect: 1 };
+}
+function slotTex(s){
+  if (!s || s.missing || !glReady) return null;
+  const src = s.src || {};
+  switch (s.kind){
+    case 'color': {
+      if (s.needUp){
+        const c = hex2rgb(src.color || '#ffffff');
+        gl.bindTexture(gl.TEXTURE_2D, s.tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE,
+          new Uint8Array([Math.round(c[0]*255), Math.round(c[1]*255), Math.round(c[2]*255), 255]));
+        s.needUp = false;
+      }
+      return { tex: s.tex, aspect: 1 };
+    }
+    case 'gradient': {
+      if (!state.master.freeze || s.needUp){ drawGradientCanvas(s); uploadCanvas(s); s.needUp = false; }
+      return { tex: s.tex, aspect: 1 };
+    }
+    case 'pattern': {
+      if (s.needUp){ drawPatternCanvas(s); uploadCanvas(s); s.needUp = false; }
+      return { tex: s.tex, aspect: 1 };
+    }
+    case 'text': {
+      if (src.marquee || src.countdown || s.needUp){ drawTextCanvas(s); uploadCanvas(s); s.needUp = false; }
+      return { tex: s.tex, aspect: s.canvas.width / Math.max(1, s.canvas.height) };
+    }
+    case 'image': {
+      if (s.ready && s.needUp){
+        gl.bindTexture(gl.TEXTURE_2D, s.tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, s.img);
+        s.needUp = false;
+      }
+      return s.ready ? { tex: s.tex, aspect: s.aspect } : null;
+    }
+    case 'video': case 'camera': {
+      const v = s.video;
+      if (v && s.ready !== true && v.readyState >= 2) s.ready = true;
+      if (v && v.readyState >= 2){
+        if (!state.master.freeze || s.needUp){
+          gl.bindTexture(gl.TEXTURE_2D, s.tex);
+          try{ gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, v); }catch(e){}
+          s.needUp = false;
+        }
+        const asp = (v.videoWidth && v.videoHeight) ? v.videoWidth/v.videoHeight : (s.aspect||16/9);
+        return { tex: s.tex, aspect: asp };
+      }
+      return null;
+    }
+    case 'shader': return renderProc(s);
+  }
+  return null;
+}
+
+/* ---------------- geometry ---------------- */
+function solveH(src, dst){
+  const A = [], b = [];
+  for (let i = 0; i < 4; i++){
+    const u = src[i][0], v = src[i][1], x = dst[i][0], y = dst[i][1];
+    A.push([u, v, 1, 0, 0, 0, -u*x, -v*x]); b.push(x);
+    A.push([0, 0, 0, u, v, 1, -u*y, -v*y]); b.push(y);
+  }
+  const n = 8;
+  for (let col = 0; col < n; col++){
+    let piv = col;
+    for (let r = col+1; r < n; r++) if (Math.abs(A[r][col]) > Math.abs(A[piv][col])) piv = r;
+    if (Math.abs(A[piv][col]) < 1e-12) return null;
+    const tA = A[col]; A[col] = A[piv]; A[piv] = tA;
+    const tb = b[col]; b[col] = b[piv]; b[piv] = tb;
+    const d = A[col][col];
+    for (let r = col+1; r < n; r++){
+      const f = A[r][col] / d;
+      if (!f) continue;
+      for (let c2 = col; c2 < n; c2++) A[r][c2] -= f * A[col][c2];
+      b[r] -= f * b[col];
+    }
+  }
+  const h = new Array(8);
+  for (let row = n-1; row >= 0; row--){
+    let s = b[row];
+    for (let c2 = row+1; c2 < n; c2++) s -= A[row][c2] * h[c2];
+    h[row] = s / A[row][row];
+  }
+  return h;
+}
+function mapH(h, u, v){
+  const d = h[6]*u + h[7]*v + 1;
+  return [ (h[0]*u + h[1]*v + h[2]) / d, (h[3]*u + h[4]*v + h[5]) / d ];
+}
+function tUV(u, v, L){
+  if (L.rot90){ const t = u; u = v; v = 1 - t; }
+  if (L.flipH) u = 1 - u;
+  if (L.flipV) v = 1 - v;
+  return [u, v];
+}
+function uvTinv(u, v, L){
+  if (L.flipV) v = 1 - v;
+  if (L.flipH) u = 1 - u;
+  if (L.rot90){ const t = v; v = u; u = 1 - t; }
+  return [u, v];
+}
+function makeGeo(verts, idx){
+  const out = { _verts: verts };
+  const vbo = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
+  let ibo = null;
+  if (idx){
+    ibo = gl.createBuffer();
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
+  }
+  return Object.assign(out, { vbo, ibo, count: idx ? idx.length : verts.length/4 });
+}
+function bilerp2(a, b, c, d, u, v){
+  return [
+    a.x*(1-u)*(1-v) + b.x*u*(1-v) + c.x*u*v + d.x*(1-u)*v,
+    a.y*(1-u)*(1-v) + b.y*u*(1-v) + c.y*u*v + d.y*(1-u)*v
+  ];
+}
+function bilerpGrid(pts, n, m, u, v){
+  const x = clamp(u, 0, 1) * n, y = clamp(v, 0, 1) * m;
+  const i = Math.min(n-1, Math.floor(x)), j = Math.min(m-1, Math.floor(y));
+  const fx = x - i, fy = y - j;
+  const p00 = pts[j*(n+1)+i], p10 = pts[j*(n+1)+i+1], p01 = pts[(j+1)*(n+1)+i], p11 = pts[(j+1)*(n+1)+i+1];
+  return {
+    x: lerp(lerp(p00.x, p10.x, fx), lerp(p01.x, p11.x, fx), fy),
+    y: lerp(lerp(p00.y, p10.y, fx), lerp(p01.y, p11.y, fx), fy)
+  };
+}
+function buildQuadGeo(L){
+  const S = 18;
+  const uvC = [[0,1],[1,1],[1,0],[0,0]];
+  const dst = L.corners.map(c => [c.x, c.y]);
+  const h = solveH(uvC, dst);
+  const verts = [], idx = [];
+  for (let j = 0; j <= S; j++){
+    const v = 1 - j/S;
+    for (let i = 0; i <= S; i++){
+      const u = i/S;
+      let px, py;
+      if (h){ const p = mapH(h, u, v); px = p[0]; py = p[1]; }
+      else { const p = bilerp2(L.corners[3], L.corners[2], L.corners[1], L.corners[0], u, v); px = p[0]; py = p[1]; }
+      const tuv = tUV(u, v, L);
+      verts.push(px, py, tuv[0], tuv[1]);
+    }
+  }
+  for (let j = 0; j < S; j++) for (let i = 0; i < S; i++){
+    const a = j*(S+1)+i, b2 = a+1, c = a+S+1, d = c+1;
+    idx.push(a, c, b2, b2, c, d);
+  }
+  const g = makeGeo(verts, idx);
+  g.h = h;
+  g.hInv = solveH(dst, uvC);
+  const tl = L.corners[0], tr = L.corners[1], br = L.corners[2], bl = L.corners[3];
+  const wTop = dist(tl, tr), wBot = dist(bl, br), hL = dist(tl, bl), hR = dist(tr, br);
+  g.aspect = ((wTop+wBot)/2) / Math.max(0.001, (hL+hR)/2);
+  return g;
+}
+function buildMeshGeo(L){
+  const n = L.mesh.n, m = L.mesh.m, pts = L.mesh.pts;
+  const verts = [], idx = [];
+  for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++){
+    const p = pts[j*(n+1)+i];
+    const tuv = tUV(i/n, 1 - j/m, L);
+    verts.push(p.x, p.y, tuv[0], tuv[1]);
+  }
+  for (let j = 0; j < m; j++) for (let i = 0; i < n; i++){
+    const a = j*(n+1)+i, b2 = a+1, c = a+n+1, d = c+1;
+    idx.push(a, c, b2, b2, c, d);
+  }
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const p of pts){ x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); }
+  const g = makeGeo(verts, idx);
+  g.aspect = Math.max(0.001, (x1-x0)) / Math.max(0.001, (y1-y0));
+  return g;
+}
+/* ---- cube ---- */
+function m4Mul(a, b){
+  const o = new Array(16);
+  for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++){
+    let s = 0;
+    for (let k = 0; k < 4; k++) s += a[k*4+r] * b[c*4+k];
+    o[c*4+r] = s;
+  }
+  return o;
+}
+function m4Apply(m, x, y, z){
+  return [
+    m[0]*x + m[4]*y + m[8]*z + m[12],
+    m[1]*x + m[5]*y + m[9]*z + m[13],
+    m[2]*x + m[6]*y + m[10]*z + m[14],
+    m[3]*x + m[7]*y + m[11]*z + m[15]
+  ];
+}
+function m4Persp(fovDeg, aspect, near, far){
+  const f = 1 / Math.tan(fovDeg * Math.PI / 360), nf = 1 / (near - far);
+  return [f/aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0];
+}
+function norm3(v){ const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0]/l, v[1]/l, v[2]/l]; }
+function cross3(a, b){ return [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]]; }
+function m4LookAt(eye, ctr, up){
+  const z = norm3([eye[0]-ctr[0], eye[1]-ctr[1], eye[2]-ctr[2]]);
+  let x = cross3(up, z);
+  const xl = Math.hypot(x[0], x[1], x[2]);
+  if (xl < 1e-6) x = [1, 0, 0]; else x = [x[0]/xl, x[1]/xl, x[2]/xl];
+  const y = cross3(z, x);
+  return [
+    x[0], y[0], z[0], 0,
+    x[1], y[1], z[1], 0,
+    x[2], y[2], z[2], 0,
+    -(x[0]*eye[0] + x[1]*eye[1] + x[2]*eye[2]),
+    -(y[0]*eye[0] + y[1]*eye[1] + y[2]*eye[2]),
+    -(z[0]*eye[0] + z[1]*eye[1] + z[2]*eye[2]), 1
+  ];
+}
+function rotAxis(axis, deg){
+  const a = Math.PI * deg / 180, c = Math.cos(a), s = Math.sin(a), t = 1 - c;
+  const [x, y, z] = axis;
+  return [
+    t*x*x + c,   t*x*y + s*z, t*x*z - s*y, 0,
+    t*x*y - s*z, t*y*y + c,   t*y*z + s*x, 0,
+    t*x*z + s*y, t*y*z - s*x, t*z*z + c,   0,
+    0, 0, 0, 1
+  ];
+}
+function cubeModelView(L){
+  const c = L.cube;
+  let M = [c.size[0],0,0,0, 0,c.size[1],0,0, 0,0,c.size[2],0, 0,0,0,1];
+  M = m4Mul(rotAxis([0,0,1], c.rot[2]||0), M);
+  M = m4Mul(rotAxis([1,0,0], c.rot[0]||0), M);
+  M = m4Mul(rotAxis([0,1,0], c.rot[1]||0), M);
+  M = m4Mul([1,0,0,c.pos[0], 0,1,0,c.pos[1], 0,0,1,c.pos[2], 0,0,0,1], M);
+  const roll = (c.roll||0) * Math.PI / 180;
+  const eye = c.cam, ctr = c.target;
+  const f = norm3([ctr[0]-eye[0], ctr[1]-eye[1], ctr[2]-eye[2]]);
+  const up0 = Math.abs(f[1]) > 0.999 ? [0,0,1] : [0,1,0];
+  const r = norm3(cross3(f, up0));
+  const u = cross3(r, f);
+  const cr = Math.cos(roll), sr = Math.sin(roll);
+  const up = [u[0]*cr - r[0]*sr, u[1]*cr - r[1]*sr, u[2]*cr - r[2]*sr];
+  const V = m4LookAt(eye, ctr, up);
+  const Pm = m4Persp(clamp(c.fov||40, 5, 140), stage.w / stage.h, 0.05, 200);
+  return { M, V, VP: m4Mul(Pm, V) };
+}
+function cubeData(L){
+  const c = L.cube;
+  const mv = cubeModelView(L);
+  const proj = (p) => {
+    const w4 = m4Apply(mv.M, p[0], p[1], p[2]);
+    const cv = m4Apply(mv.V, w4[0], w4[1], w4[2]);
+    const cc = m4Apply(mv.VP, w4[0], w4[1], w4[2]);
+    const ok = cc[3] > 0.001;
+    return {
+      s: ok ? { x: (cc[0]/cc[3]+1)/2*stage.w, y: (1-(cc[1]/cc[3]+1)/2)*stage.h } : { x: 0, y: 0 },
+      z: cv[2], w: cc[3]
+    };
+  };
+  const OBJ = [
+    [-0.5,-0.5, 0.5],[ 0.5,-0.5, 0.5],[ 0.5, 0.5, 0.5],[-0.5, 0.5, 0.5],
+    [-0.5,-0.5,-0.5],[ 0.5,-0.5,-0.5],[ 0.5, 0.5,-0.5],[-0.5, 0.5,-0.5]
+  ];
+  const corners = OBJ.map(proj);
+  const FACES = [[0,1,2,3],[5,4,7,6],[1,5,6,2],[4,0,3,7],[3,2,6,7],[4,5,1,0]];
+  const faces = FACES.map((fidx, fi) => {
+    const ps = fidx.map(i => corners[i]);
+    const ops = fidx.map(i => OBJ[i]);
+    const ok = ps.every(p => p.w > 0.001);
+    const zAvg = (ps[0].z + ps[1].z + ps[2].z + ps[3].z) / 4;
+    const aspect = ok ? dist(ps[0].s, ps[1].s) / Math.max(0.001, dist(ps[0].s, ps[3].s)) : 1;
+    return { ps, ops, ok, zAvg, aspect, fi };
+  });
+  const edges = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+  return { corners, faces, edges, mv };
+}
+function buildCubeGeo(L){
+  const data = cubeData(L);
+  const faces = data.faces.filter(f => f.ok).sort((a, b) => a.zAvg - b.zAvg).map(f => {
+    const S = 8, verts = [], idx = [];
+    for (let j = 0; j <= S; j++) for (let i = 0; i <= S; i++){
+      const u = i/S, v = j/S;
+      const p = bilerp2(
+        {x: f.ops[0][0], y: f.ops[0][1]},
+        {x: f.ops[1][0], y: f.ops[1][1]},
+        {x: f.ops[2][0], y: f.ops[2][1]},
+        {x: f.ops[3][0], y: f.ops[3][1]}, u, v);
+      const z = f.ops[0][2]*(1-u)*(1-v) + f.ops[1][2]*u*(1-v) + f.ops[2][2]*u*v + f.ops[3][2]*(1-u)*v;
+      const w4 = m4Apply(data.mv.M, p[0], p[1], z);
+      const cv = m4Apply(data.mv.V, w4[0], w4[1], w4[2]);
+      const cc = m4Apply(data.mv.VP, w4[0], w4[1], w4[2]);
+      const px = (cc[0]/cc[3]+1)/2*stage.w, py = (1-(cc[1]/cc[3]+1)/2)*stage.h;
+      const tuv = tUV(u, v, L);
+      verts.push(px, py, tuv[0], tuv[1]);
+    }
+    for (let j = 0; j < S; j++) for (let i = 0; i < S; i++){
+      const a = j*(S+1)+i, b2 = a+1, c = a+S+1, d = c+1;
+      idx.push(a, c, b2, b2, c, d);
+    }
+    const g = makeGeo(verts, idx);
+    g.aspect = f.aspect; g.fi = f.fi;
+    return g;
+  });
+  // wire as thick quads
+  const wireVerts = [];
+  const th = clamp(L.cube.wireW == null ? 0.5 : L.cube.wireW, 0.05, 5) / 100 * Math.min(stage.w, stage.h);
+  for (const [a, b2] of data.edges){
+    const pa = data.corners[a], pb = data.corners[b2];
+    if (pa.w <= 0.001 || pb.w <= 0.001) continue;
+    const dx = pb.s.x - pa.s.x, dy = pb.s.y - pa.s.y;
+    const len = Math.hypot(dx, dy) || 1;
+    const nx = -dy/len * th/2, ny = dx/len * th/2;
+    wireVerts.push(
+      pa.s.x+nx, pa.s.y+ny, 0, 0,  pa.s.x-nx, pa.s.y-ny, 0, 0,
+      pb.s.x-nx, pb.s.y-ny, 0, 0,  pa.s.x+nx, pa.s.y+ny, 0, 0,
+      pb.s.x-nx, pb.s.y-ny, 0, 0,  pb.s.x+nx, pb.s.y+ny, 0, 0
+    );
+  }
+  let wire = null;
+  if (wireVerts.length) wire = makeGeo(wireVerts, null);
+  let bx0 = 1e9, by0 = 1e9, bx1 = -1e9, by1 = -1e9;
+  for (const c of data.corners){ if (c.w > 0){ bx0 = Math.min(bx0, c.s.x); by0 = Math.min(by0, c.s.y); bx1 = Math.max(bx1, c.s.x); by1 = Math.max(by1, c.s.y); } }
+  return { faces, wire, corners: data.corners, edges: data.edges, bbox: {x0: bx0, y0: by0, x1: bx1, y1: by1} };
+}
+
+function getGeo(L){
+  const r = ensureRT(L);
+  const key = L.geoUid + ':' + stage.w + 'x' + stage.h;
+  if (r.geoKey !== key){
+    if (L.type === 'quad' || L.type === 'text') r.geo = buildQuadGeo(L);
+    else if (L.type === 'mesh') r.geo = buildMeshGeo(L);
+    else if (L.type === 'cube') r.geo = buildCubeGeo(L);
+    r.geoKey = key;
+  }
+  return r.geo;
+}
+
+/* ---------------- mask texture ---------------- */
+const maskCanvases = new Map(); // maskUid -> {canvas, tex}
+function maskTexFor(L){
+  if (!L.mask || !L.mask.on || L.mask.pts.length < 3 || (L.type !== 'quad' && L.type !== 'mesh' && L.type !== 'text')) return whiteTex;
+  let e = maskCanvases.get(L.id);
+  if (!e || e.uid !== L.maskUid){
+    if (e){ try{ gl.deleteTexture(e.tex); }catch(err){} }
+    const cvs = document.createElement('canvas');
+    cvs.width = cvs.height = 512;
+    const x = cvs.getContext('2d');
+    x.clearRect(0, 0, 512, 512);
+    x.fillStyle = '#fff';
+    x.beginPath();
+    L.mask.pts.forEach((p, i) => {
+      const px = p.u * 512, py = (1 - p.v) * 512;
+      if (i === 0) x.moveTo(px, py); else x.lineTo(px, py);
+    });
+    x.closePath();
+    x.fill();
+    const tex = makeTex();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cvs);
+    e = { uid: L.maskUid, tex };
+    maskCanvases.set(L.id, e);
+  }
+  return e.tex;
+}
+
+/* ---------------- render ---------------- */
+function setBlend(mode){
+  gl.enable(gl.BLEND);
+  switch (mode){
+    case 'add': gl.blendFunc(gl.SRC_ALPHA, gl.ONE); break;
+    case 'screen': gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR); break;
+    case 'multiply': gl.blendFunc(gl.DST_COLOR, gl.ONE_MINUS_SRC_ALPHA); break;
+    default: gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  }
+}
+function drawGeo(geo){
+  gl.bindBuffer(gl.ARRAY_BUFFER, geo.vbo);
+  gl.enableVertexAttribArray(0);
+  gl.enableVertexAttribArray(1);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 16, 0);
+  gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 16, 8);
+  if (geo.ibo){
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, geo.ibo);
+    gl.drawElements(gl.TRIANGLES, geo.count, gl.UNSIGNED_SHORT, 0);
+  } else {
+    gl.drawArrays(gl.TRIANGLES, 0, geo.count);
+  }
+}
+function fitUniforms(src, surfAspect, texAspect){
+  let fit = 0, sx = 1, sy = 1;
+  if (src && (src.kind === 'image' || src.kind === 'video' || src.kind === 'camera' || src.kind === 'text')){
+    const f = src.fit || 'cover';
+    if (f === 'cover'){ fit = 1; sx = Math.min(1, surfAspect/texAspect); sy = Math.min(1, texAspect/surfAspect); }
+    else if (f === 'contain'){ fit = 2; sx = Math.max(1, surfAspect/texAspect); sy = Math.max(1, texAspect/surfAspect); }
+  }
+  gl.uniform1f(warpProg.u.uFit, fit);
+  gl.uniform1f(warpProg.u.uSX, sx);
+  gl.uniform1f(warpProg.u.uSY, sy);
+}
+function drawWarpSetup(tex, maskOn){
+  gl.useProgram(warpProg.p);
+  gl.uniform2f(warpProg.u.uStage, stage.w, stage.h);
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.uniform1i(warpProg.u.uTex, 0);
+  gl.activeTexture(gl.TEXTURE1);
+  gl.bindTexture(gl.TEXTURE_2D, maskOn || whiteTex);
+  gl.uniform1i(warpProg.u.uMask, 1);
+  gl.uniform1f(warpProg.u.uSolid, 0);
+  gl.uniform1f(warpProg.u.uHasMask, (maskOn && maskOn !== whiteTex) ? 1 : 0);
+}
+function drawLayer(L){
+  if (!L.visible || state.master.blackout || !glReady) return;
+  const geo = getGeo(L);
+  if (!geo) return;
+  const r = ensureRT(L);
+  if (L.type === 'cube'){
+    for (const fgeo of geo.faces){
+      const src = L.cube.faces[fgeo.fi] || {kind:'color', color:'#888'};
+      const s = slotRT(L, 'face' + fgeo.fi, src);
+      const info = slotTex(s);
+      if (!info) continue;
+      setBlend(L.blend);
+      drawWarpSetup(info.tex, null);
+      gl.uniform1f(warpProg.u.uOpacity, L.opacity);
+      gl.uniform1f(warpProg.u.uBright, L.brightness * state.master.brightness);
+      gl.uniform3f(warpProg.u.uColor, 1, 1, 1);
+      fitUniforms(src, fgeo.aspect, info.aspect);
+      drawGeo(fgeo);
+    }
+    if (L.cube.wire && geo.wire){
+      setBlend('add');
+      drawWarpSetup(whiteTex, null);
+      gl.uniform1f(warpProg.u.uOpacity, 0.95);
+      gl.uniform1f(warpProg.u.uBright, 1 * state.master.brightness);
+      gl.uniform1f(warpProg.u.uSolid, 1);
+      gl.uniform3f(warpProg.u.uColor, 1, 0.16, 0.16);
+      gl.uniform1f(warpProg.u.uFit, 0);
+      drawGeo(geo.wire);
+    }
+    return;
+  }
+  const s = slotRT(L, 'main', L.src);
+  const info = slotTex(s);
+  if (!info) return;
+  setBlend(L.blend);
+  drawWarpSetup(info.tex, maskTexFor(L));
+  gl.uniform1f(warpProg.u.uOpacity, L.opacity);
+  gl.uniform1f(warpProg.u.uBright, L.brightness * state.master.brightness);
+  gl.uniform3f(warpProg.u.uColor, 1, 1, 1);
+  fitUniforms(L.src, geo.aspect || 1, info.aspect);
+  drawGeo(geo);
+}
+function buildGridTex(){
+  const cvs = document.createElement('canvas');
+  cvs.width = cvs.height = 512;
+  const x = cvs.getContext('2d');
+  x.clearRect(0, 0, 512, 512);
+  x.strokeStyle = 'rgba(255,255,255,0.9)';
+  x.lineWidth = 2;
+  const N = 12, c = 512/N;
+  for (let i = 0; i <= N; i++){
+    x.beginPath(); x.moveTo(i*c, 0); x.lineTo(i*c, 512); x.stroke();
+    x.beginPath(); x.moveTo(0, i*c); x.lineTo(512, i*c); x.stroke();
+  }
+  x.strokeStyle = '#ff453a';
+  x.lineWidth = 6;
+  x.strokeRect(3, 3, 506, 506);
+  x.lineWidth = 3;
+  x.beginPath(); x.moveTo(256-24, 256); x.lineTo(256+24, 256); x.moveTo(256, 256-24); x.lineTo(256, 256+24); x.stroke();
+  gridTex = makeTex();
+  gl.bindTexture(gl.TEXTURE_2D, gridTex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, cvs);
+}
+function drawGridOverlay(){
+  if (!gridGeo){
+    gridGeo = makeGeo([
+      0,0,0,1,  stage.w,0,1,1,  0,stage.h,0,0,
+      stage.w,0,1,1,  stage.w,stage.h,1,0,  0,stage.h,0,0
+    ], null);
+  }
+  setBlend('normal');
+  drawWarpSetup(gridTex, null);
+  gl.uniform1f(warpProg.u.uOpacity, 0.55);
+  gl.uniform1f(warpProg.u.uBright, 1);
+  gl.uniform3f(warpProg.u.uColor, 1, 1, 1);
+  gl.uniform1f(warpProg.u.uFit, 0);
+  drawGeo(gridGeo);
+}
+/* --- снежная подложка поверх всего (новогодний режим) --- */
+const snowOv = { cvs:null, ctx:null, flakes:null, tex:null };
+function ensureSnow(){
+  if (snowOv.tex) return;
+  snowOv.cvs = document.createElement('canvas');
+  snowOv.cvs.width = snowOv.cvs.height = 512;
+  snowOv.ctx = snowOv.cvs.getContext('2d');
+  snowOv.flakes = [];
+  for (let i = 0; i < 170; i++){
+    snowOv.flakes.push({
+      x: Math.random()*512, y: Math.random()*512,
+      v: 14 + Math.random()*42,
+      r: 1 + Math.random()*2.6,
+      a: 0.35 + Math.random()*0.6,
+      sw: 0.5 + Math.random()*1.6,
+      ph: Math.random()*6.28
+    });
+  }
+  snowOv.tex = makeTex();
+}
+function drawSnowOverlay(dt){
+  ensureSnow();
+  const x = snowOv.ctx, W = 512, H = 512;
+  x.clearRect(0, 0, W, H);
+  x.fillStyle = '#ffffff';
+  for (const f of snowOv.flakes){
+    f.y += f.v * dt;
+    f.x += Math.sin(clock*f.sw + f.ph)*0.55;
+    if (f.y > H + 6){ f.y = -6; f.x = Math.random()*W; }
+    if (f.x > W + 6) f.x = -6;
+    if (f.x < -6) f.x = W + 6;
+    x.globalAlpha = f.a;
+    x.beginPath();
+    x.arc(f.x, f.y, f.r, 0, 6.2832);
+    x.fill();
+  }
+  x.globalAlpha = 1;
+  gl.bindTexture(gl.TEXTURE_2D, snowOv.tex);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, snowOv.cvs);
+  if (!gridGeo){
+    gridGeo = makeGeo([
+      0,0,0,1,  stage.w,0,1,1,  0,stage.h,0,0,
+      stage.w,0,1,1,  stage.w,stage.h,1,0,  0,stage.h,0,0
+    ], null);
+  }
+  setBlend('screen');
+  drawWarpSetup(snowOv.tex, null);
+  gl.uniform1f(warpProg.u.uOpacity, 0.85);
+  gl.uniform1f(warpProg.u.uBright, 1);
+  gl.uniform3f(warpProg.u.uColor, 1, 1, 1);
+  gl.uniform1f(warpProg.u.uFit, 0);
+  drawGeo(gridGeo);
+}
+
+/* ---------------- editor view & overlay ---------------- */
+const view = { z: 1, x: 0, y: 0, user: false };
+function fitView(){
+  const r = $('app').getBoundingClientRect();
+  view.z = Math.min((r.width - 40) / stage.w, (r.height - 110) / stage.h);
+  view.x = (r.width - stage.w * view.z) / 2;
+  view.y = 50 + (r.height - 96 - stage.h * view.z) / 2;
+  view.user = false;
+}
+function s2w(px, py){ return { x: (px - view.x) / view.z, y: (py - view.y) / view.z }; }
+function w2s(x, y){ return { x: view.x + x * view.z, y: view.y + y * view.z }; }
+
+function layerOutlinePts(L){
+  if (L.type === 'quad' || L.type === 'text') return L.corners.slice();
+  if (L.type === 'mesh'){
+    const n = L.mesh.n, m = L.mesh.m, pts = L.mesh.pts, out = [];
+    for (let i = 0; i <= n; i++) out.push(pts[i]);
+    for (let j = 1; j <= m; j++) out.push(pts[j*(n+1)+n]);
+    for (let i = n-1; i >= 0; i--) out.push(pts[m*(n+1)+i]);
+    for (let j = m-1; j >= 1; j--) out.push(pts[j*(n+1)]);
+    return out;
+  }
+  if (L.type === 'cube'){
+    const geo = getGeo(L);
+    return geo ? geo.corners.filter(c => c.w > 0).map(c => c.s) : [];
+  }
+  return [];
+}
+function pointInPoly(px, py, pts){
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++){
+    const xi = pts[i].x, yi = pts[i].y, xj = pts[j].x, yj = pts[j].y;
+    if (((yi > py) !== (yj > py)) && (px < (xj - xi) * (py - yi) / (yj - yi) + xi)) inside = !inside;
+  }
+  return inside;
+}
+function hitLayer(px, py){
+  for (let i = state.layers.length - 1; i >= 0; i--){
+    const L = state.layers[i];
+    if (!L.visible) continue;
+    if (L.type === 'cube'){
+      const geo = getGeo(L);
+      if (geo && geo.bbox.x1 > geo.bbox.x0 && px >= geo.bbox.x0 && px <= geo.bbox.x1 && py >= geo.bbox.y0 && py <= geo.bbox.y1) return L;
+      continue;
+    }
+    const pts = layerOutlinePts(L);
+    if (pts.length >= 3 && pointInPoly(px, py, pts)) return L;
+  }
+  return null;
+}
+function maskPtPositions(L){
+  const out = [];
+  for (const p of L.mask.pts){
+    const uv = uvTinv(p.u, p.v, L);
+    let pos;
+    if (L.type === 'quad'){
+      const g = getGeo(L);
+      if (g && g.h) pos = mapH(g.h, uv[0], uv[1]); else pos = [0, 0];
+    } else {
+      pos = bilerpGrid(L.mesh.pts, L.mesh.n, L.mesh.m, uv[0], uv[1]);
+    }
+    out.push({ x: pos[0], y: pos[1] });
+  }
+  return out;
+}
+function stageFromMaskUV(L){ // гомография stage->uv (для перетаскивания точек маски квада)
+  const g = getGeo(L);
+  return g && g.hInv ? g.hInv : null;
+}
+function gridInv(pts, n, m, tx, ty){
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (const p of pts){ x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); }
+  let u = clamp((tx - x0) / Math.max(0.001, x1 - x0), 0, 1);
+  let v = clamp((ty - y0) / Math.max(0.001, y1 - y0), 0, 1);
+  for (let k = 0; k < 7; k++){
+    const p = bilerpGrid(pts, n, m, u, v);
+    const ex = tx - p.x, ey = ty - p.y;
+    if (Math.abs(ex) < 0.3 && Math.abs(ey) < 0.3) break;
+    const pu = bilerpGrid(pts, n, m, clamp(u + 0.01, 0, 1), v);
+    const pv = bilerpGrid(pts, n, m, u, clamp(v + 0.01, 0, 1));
+    const j11 = (pu.x - p.x) / 0.01, j21 = (pu.y - p.y) / 0.01;
+    const j12 = (pv.x - p.x) / 0.01, j22 = (pv.y - p.y) / 0.01;
+    const det = j11*j22 - j12*j21;
+    if (Math.abs(det) < 1e-9) break;
+    u += (j22*ex - j12*ey) / det;
+    v += (-j21*ex + j11*ey) / det;
+  }
+  return [clamp(u, 0, 1), clamp(v, 0, 1)];
+}
+function tUVToBase(u, v, L){ return uvTinv(u, v, L); }
+
+function drawOverlay(){
+  const ctx = uic.getContext('2d');
+  ctx.setTransform(canvasW / parseFloat(uic.style.width || canvasW), 0, 0, canvasH / parseFloat(uic.style.height || canvasH), 0, 0);
+  const W = parseFloat(uic.style.width), H = parseFloat(uic.style.height);
+  ctx.clearRect(0, 0, W, H);
+  if (!state.layers.length){
+    ctx.fillStyle = '#8b93a5';
+    ctx.font = '15px -apple-system,system-ui,sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('Сцена пуста — добавьте слой кнопкой «＋ Слой»', W/2, H/2);
+    return;
+  }
+  // затемнение вне сцены
+  const sp = w2s(0, 0), spw = stage.w * view.z, sph = stage.h * view.z;
+  ctx.fillStyle = 'rgba(3,5,9,0.45)';
+  ctx.fillRect(0, 0, W, sp.y);
+  ctx.fillRect(0, sp.y + sph, W, H - sp.y - sph);
+  ctx.fillRect(0, sp.y, sp.x, sph);
+  ctx.fillRect(sp.x + spw, sp.y, W - sp.x - spw, sph);
+  // рамка сцены
+  ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(sp.x, sp.y, spw, sph);
+  // сетка
+  ctx.strokeStyle = 'rgba(255,255,255,0.07)';
+  ctx.lineWidth = 1;
+  for (let i = 1; i < 12; i++){
+    const gx = sp.x + spw * i / 12;
+    ctx.beginPath(); ctx.moveTo(gx, sp.y); ctx.lineTo(gx, sp.y + sph); ctx.stroke();
+    const gy = sp.y + sph * i / 12;
+    ctx.beginPath(); ctx.moveTo(sp.x, gy); ctx.lineTo(sp.x + spw, gy); ctx.stroke();
+  }
+  const selL = getSel();
+  // контуры всех слоёв
+  for (const L of state.layers){
+    if (!L.visible) continue;
+    const isSel = selL && selL.id === L.id;
+    if (L.type === 'cube'){
+      const geo = getGeo(L);
+      if (geo){
+        ctx.strokeStyle = isSel ? '#43e0a0' : 'rgba(67,224,160,0.3)';
+        ctx.lineWidth = isSel ? 2 : 1;
+        for (const [a, b2] of geo.edges){
+          const ca = geo.corners[a], cb = geo.corners[b2];
+          if (ca.w <= 0 || cb.w <= 0) continue;
+          const pa = w2s(ca.s.x, ca.s.y), pb = w2s(cb.s.x, cb.s.y);
+          ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y); ctx.stroke();
+        }
+      }
+      continue;
+    }
+    const pts = layerOutlinePts(L).map(p => w2s(p.x, p.y));
+    if (pts.length < 2) continue;
+    ctx.beginPath();
+    pts.forEach((p, i) => { if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); });
+    ctx.closePath();
+    ctx.strokeStyle = isSel ? '#43e0a0' : 'rgba(67,224,160,0.3)';
+    ctx.lineWidth = isSel ? 2 : 1;
+    ctx.stroke();
+    if (L.type === 'mesh'){
+      const n = L.mesh.n, m = L.mesh.m;
+      ctx.strokeStyle = isSel ? 'rgba(67,224,160,0.25)' : 'rgba(67,224,160,0.12)';
+      ctx.lineWidth = 1;
+      for (let j = 0; j <= m; j++){
+        ctx.beginPath();
+        for (let i = 0; i <= n; i++){
+          const p = w2s(L.mesh.pts[j*(n+1)+i].x, L.mesh.pts[j*(n+1)+i].y);
+          if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+        }
+        ctx.stroke();
+      }
+      for (let i = 0; i <= n; i++){
+        ctx.beginPath();
+        for (let j = 0; j <= m; j++){
+          const p = w2s(L.mesh.pts[j*(n+1)+i].x, L.mesh.pts[j*(n+1)+i].y);
+          if (j === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+        }
+        ctx.stroke();
+      }
+    }
+    if (L.type === 'cube' && selL && selL.id === L.id){
+      const geo = getGeo(L);
+      if (geo){
+        ctx.strokeStyle = '#ff5555';
+        ctx.lineWidth = 2;
+        for (const [a, b2] of [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]]){
+          const ca = geo.corners[a], cb = geo.corners[b2];
+          if (ca.w <= 0 || cb.w <= 0) continue;
+          const pa = w2s(ca.s.x, ca.s.y), pb = w2s(cb.s.x, cb.s.y);
+          ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.lineTo(pb.x, pb.y); ctx.stroke();
+        }
+        ctx.fillStyle = '#ff5555';
+        ctx.font = '11px -apple-system,system-ui,sans-serif';
+        ctx.textAlign = 'left';
+        const bp = w2s(geo.bbox.x0, geo.bbox.y0);
+        ctx.fillText('куб — настройка ползунками в панели свойств', bp.x, bp.y - 6);
+      }
+    }
+  }
+  if (!selL) return;
+  // ручки выбранного слоя
+  const hs = 9;
+  function handle(x, y, kind, idx, style){
+    const p = w2s(x, y);
+    ctx.beginPath();
+    if (style === 'circle') ctx.arc(p.x, p.y, hs, 0, 6.2832); else ctx.rect(p.x - hs, p.y - hs, hs*2, hs*2);
+    ctx.fillStyle = '#fff';
+    ctx.fill();
+    ctx.strokeStyle = '#43e0a0';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    return p;
+  }
+  if (selL.type === 'quad'){
+    selL.corners.forEach((c, i) => handle(c.x, c.y, 'corner', i));
+  }
+  if (selL.type === 'mesh'){
+    selL.mesh.pts.forEach((p, i) => {
+      const s = w2s(p.x, p.y);
+      ctx.beginPath();
+      ctx.rect(s.x - 6, s.y - 6, 12, 12);
+      ctx.fillStyle = '#fff'; ctx.fill();
+      ctx.strokeStyle = '#43e0a0'; ctx.lineWidth = 1.5; ctx.stroke();
+    });
+  }
+  if ((selL.type === 'quad' || selL.type === 'mesh' || selL.type === 'text') && selL.mask.on && selL.mask.pts.length){
+    const mp = maskPtPositions(selL);
+    // полигон маски
+    ctx.setLineDash([6, 4]);
+    ctx.strokeStyle = 'rgba(255,180,84,0.9)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    mp.forEach((p, i) => {
+      const s = w2s(p.x, p.y);
+      if (i === 0) ctx.moveTo(s.x, s.y); else ctx.lineTo(s.x, s.y);
+    });
+    ctx.closePath();
+    ctx.stroke();
+    ctx.setLineDash([]);
+    mp.forEach((p, i) => {
+      const s = w2s(p.x, p.y);
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, 7, 0, 6.2832);
+      ctx.fillStyle = '#ffb454'; ctx.fill();
+      ctx.strokeStyle = '#241a08'; ctx.lineWidth = 1; ctx.stroke();
+    });
+  }
+  // подпись
+  const pts = layerOutlinePts(selL).map(p => w2s(p.x, p.y));
+  if (pts.length){
+    let cx2 = 0, cy2 = 0, minx = 1e9;
+    pts.forEach(p => { cx2 += p.x; cy2 += p.y; minx = Math.min(minx, p.x); });
+    ctx.fillStyle = 'rgba(67,224,160,0.9)';
+    ctx.font = '11px -apple-system,system-ui,sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillText(selL.name, minx, Math.min(...pts.map(p => p.y)) - 8);
+  }
+}
+
+/* ---------------- editor input ---------------- */
+const pointers = new Map();
+let drag = null; // {kind:'corner'|'mesh'|'mask'|'pan'|'pinch', ...}
+let lastTapT = 0, lastTapIdx = -1;
+function hitHandle(L, wx, wy){
+  const th = 16 / view.z;
+  if (L.type === 'quad' || L.type === 'text'){
+    for (let i = 0; i < 4; i++){
+      if (dist(L.corners[i], {x: wx, y: wy}) < th) return {kind:'corner', idx:i};
+    }
+  }
+  if (L.type === 'mesh'){
+    for (let i = 0; i < L.mesh.pts.length; i++){
+      if (dist(L.mesh.pts[i], {x: wx, y: wy}) < th) return {kind:'mesh', idx:i};
+    }
+  }
+  if ((L.type === 'quad' || L.type === 'mesh') && L.mask.on && L.mask.pts.length){
+    const mp = maskPtPositions(L);
+    for (let i = 0; i < mp.length; i++){
+      if (dist(mp[i], {x: wx, y: wy}) < th) return {kind:'mask', idx:i};
+    }
+  }
+  return null;
+}
+uic.addEventListener('pointerdown', e => {
+  if (document.body.classList.contains('playmode')) return;
+  uic.setPointerCapture(e.pointerId);
+  const rect = uic.getBoundingClientRect();
+  const px = e.clientX - rect.left, py = e.clientY - rect.top;
+  pointers.set(e.pointerId, {px, py});
+  if (pointers.size === 2){
+    const pts = [...pointers.values()];
+    drag = { kind:'pinch', d0: Math.hypot(pts[0].px-pts[1].px, pts[0].py-pts[1].py),
+      mid0: {x:(pts[0].px+pts[1].px)/2, y:(pts[0].py+pts[1].py)/2},
+      v0: {z:view.z, x:view.x, y:view.y} };
+    return;
+  }
+  const w = s2w(px, py);
+  const selL = getSel();
+  if (selL){
+    const h = hitHandle(selL, w.x, w.y);
+    if (h){
+      const now = performance.now();
+      if (h.kind === 'mask' && now - lastTapT < 350 && lastTapIdx === h.idx && selL.mask.pts.length > 3){
+        pushUndo(); selL.mask.pts.splice(h.idx, 1); selL.maskUid++; commit(); renderProps();
+        drag = null; lastTapT = 0;
+        return;
+      }
+      lastTapT = now; lastTapIdx = h.kind === 'mask' ? h.idx : -1;
+      pushUndo();
+      uiState.selPoint = h;
+      drag = Object.assign({layerId: selL.id}, h);
+      return;
+    }
+    // вставка точки маски на ребро
+    if ((selL.type === 'quad' || selL.type === 'mesh' || selL.type === 'text') && selL.mask.on && selL.mask.pts.length >= 3){
+      const mp = maskPtPositions(selL);
+      let best = null;
+      for (let i = 0; i < mp.length; i++){
+        const a = mp[i], b2 = mp[(i+1) % mp.length];
+        const ax = w2s(a.x, a.y), bx = w2s(b2.x, b2.y);
+        const L2 = Math.hypot(bx.x-ax.x, bx.y-ax.y) || 1;
+        const t = clamp(((px-ax.x)*(bx.x-ax.x) + (py-ax.y)*(bx.y-ax.y)) / (L2*L2), 0, 1);
+        const qx = ax.x + (bx.x-ax.x)*t, qy = ax.y + (bx.y-ax.y)*t;
+        const d = Math.hypot(px-qx, py-qy);
+        if (d < 14 / 1 && (!best || d < best.d)) best = {d, i, t};
+      }
+      if (best){
+        pushUndo();
+        const A = selL.mask.pts[best.i], B = selL.mask.pts[(best.i+1) % selL.mask.pts.length];
+        const nu = lerp(A.u, B.u, best.t), nv = lerp(A.v, B.v, best.t);
+        selL.mask.pts.splice(best.i + 1, 0, {u: nu, v: nv});
+        selL.maskUid++; commit(); renderProps();
+        uiState.selPoint = {kind:'mask', idx: best.i + 1};
+        drag = {layerId: selL.id, kind:'mask', idx: best.i + 1};
+        return;
+      }
+    }
+  }
+  const hit = hitLayer(w.x, w.y);
+  if (hit){
+    if (!selL || selL.id !== hit.id){ uiState.sel = hit.id; uiState.selPoint = null; renderLayers(); renderProps(); }
+    return;
+  }
+  // панорамирование
+  view.user = true;
+  drag = {kind:'pan', px, py};
+});
+uic.addEventListener('pointermove', e => {
+  if (!pointers.has(e.pointerId)) return;
+  const rect = uic.getBoundingClientRect();
+  const px = e.clientX - rect.left, py = e.clientY - rect.top;
+  pointers.set(e.pointerId, {px, py});
+  if (drag && drag.kind === 'pinch' && pointers.size === 2){
+    const pts = [...pointers.values()];
+    const d = Math.hypot(pts[0].px-pts[1].px, pts[0].py-pts[1].py);
+    const mid = {x:(pts[0].px+pts[1].px)/2, y:(pts[0].py+pts[1].py)/2};
+    const nz = clamp(drag.v0.z * (d / Math.max(1, drag.d0)), 0.04, 8);
+    const sm = { x: (drag.mid0.x - drag.v0.x) / drag.v0.z, y: (drag.mid0.y - drag.v0.y) / drag.v0.z };
+    view.z = nz;
+    view.x = mid.x - sm.x * nz;
+    view.y = mid.y - sm.y * nz;
+    view.user = true;
+    return;
+  }
+  if (!drag) return;
+  if (drag.kind === 'pan'){
+    view.x += px - drag.px; view.y += py - drag.py;
+    drag.px = px; drag.py = py;
+    return;
+  }
+  const L = state.layers.find(l => l.id === drag.layerId);
+  if (!L){ drag = null; return; }
+  const w = s2w(px, py);
+  if (drag.kind === 'corner'){
+    L.corners[drag.idx].x = w.x; L.corners[drag.idx].y = w.y;
+    bumpGeo(L);
+  } else if (drag.kind === 'mesh'){
+    L.mesh.pts[drag.idx].x = w.x; L.mesh.pts[drag.idx].y = w.y;
+    bumpGeo(L);
+  } else if (drag.kind === 'mask'){
+    let base;
+    if (L.type === 'quad' || L.type === 'text'){
+      const hInv = stageFromMaskUV(L);
+      if (!hInv) return;
+      base = mapH(hInv, w.x, w.y);
+    } else {
+      base = gridInv(L.mesh.pts, L.mesh.n, L.mesh.m, w.x, w.y);
+    }
+    const fin = (function(u2, v2){ if (L.rot90){ const t = u2; u2 = v2; v2 = 1 - t; } if (L.flipH) u2 = 1 - u2; if (L.flipV) v2 = 1 - v2; return [u2, v2]; })(base[0], base[1]);
+    L.mask.pts[drag.idx].u = clamp(fin[0], 0, 1);
+    L.mask.pts[drag.idx].v = clamp(fin[1], 0, 1);
+    L.maskUid++; commit();
+  }
+});
+function endPointer(e){
+  pointers.delete(e.pointerId);
+  if (pointers.size === 0) drag = null;
+  else if (pointers.size === 1 && drag && drag.kind === 'pinch'){
+    drag = {kind:'pan', px: [...pointers.values()][0].px, py: [...pointers.values()][0].py};
+  }
+}
+uic.addEventListener('pointerup', endPointer);
+uic.addEventListener('pointercancel', endPointer);
+uic.addEventListener('wheel', e => {
+  e.preventDefault();
+  const rect = uic.getBoundingClientRect();
+  const px = e.clientX - rect.left, py = e.clientY - rect.top;
+  const w0 = s2w(px, py);
+  const nz = clamp(view.z * (e.deltaY > 0 ? 0.9 : 1.1), 0.04, 8);
+  view.z = nz;
+  view.x = px - w0.x * nz;
+  view.y = py - w0.y * nz;
+  view.user = true;
+}, {passive: false});
+uic.addEventListener('dblclick', e => { if (!view.user) fitView(); view.user = false; fitView(); });
+
+/* ---------------- undo / autosave / sync ---------------- */
+const undoStack = [], redoStack = [];
+function snap(){ return JSON.stringify({layers: state.layers, master: state.master, output: state.output}); }
+function pushUndo(){
+  undoStack.push(snap());
+  if (undoStack.length > 50) undoStack.shift();
+  redoStack.length = 0;
+}
+function restoreSnap(str){
+  const s = JSON.parse(str);
+  state.layers = s.layers.map(normalizeLayer);
+  state.master = Object.assign(state.master, s.master);
+  state.output = s.output || state.output;
+  if (uiState.sel && !state.layers.find(l => l.id === uiState.sel))
+    uiState.sel = state.layers.length ? state.layers[state.layers.length-1].id : null;
+  uiState.selPoint = null;
+  renderLayers(); renderProps();
+  scheduleAutosave(); syncSoon();
+}
+function doUndo(){ if (!undoStack.length){ return; } redoStack.push(snap()); restoreSnap(undoStack.pop()); }
+function doRedo(){ if (!redoStack.length){ return; } undoStack.push(snap()); restoreSnap(redoStack.pop()); }
+
+let autosaveTimer = null;
+function scheduleAutosave(){ if (isPopup) return; clearTimeout(autosaveTimer); autosaveTimer = setTimeout(doAutosave, 700); }
+window.addEventListener('beforeunload', () => { if (!isPopup) { clearTimeout(autosaveTimer); doAutosave(); } });
+function doAutosave(){
+  try{
+    const mediaOut = {};
+    for (const [id, m] of media){
+      mediaOut[id] = {kind: m.kind, name: m.name};
+      if (m.dataURL) mediaOut[id].dataURL = m.dataURL;
+    }
+    localStorage.setItem('lumen.autosave', JSON.stringify({v:1, state: JSON.parse(snap()), media: mediaOut}));
+  }catch(e){
+    try{ localStorage.setItem('lumen.autosave', JSON.stringify({v:1, state: JSON.parse(snap()), media:{}})); }catch(e2){}
+  }
+}
+function loadAutosave(){
+  try{
+    const raw = localStorage.getItem('lumen.autosave');
+    if (!raw) return false;
+    const d = JSON.parse(raw);
+    if (!d || !d.state || !Array.isArray(d.state.layers)) return false;
+    for (const [id, m] of Object.entries(d.media || {})){
+      if (m.dataURL){
+        fetch(m.dataURL).then(r => r.blob()).then(b => {
+          const url = URL.createObjectURL(b);
+          media.set(id, {id, kind: m.kind, name: m.name, url, dataURL: m.dataURL});
+          invalidateSlots();
+        }).catch(()=>{});
+      } else {
+        media.set(id, {id, kind: m.kind, name: m.name, url: null});
+      }
+    }
+    applyState(d.state);
+    return true;
+  }catch(e){ console.warn('autosave load failed', e); return false; }
+}
+
+let outWin = null, syncTimer = null;
+function syncSoon(){ if (isPopup) return; clearTimeout(syncTimer); syncTimer = setTimeout(doSync, 160); }
+function doSync(){
+  if (!outWin || outWin.closed) return;
+  try{
+    const m = {};
+    for (const [id, mm] of media) m[id] = {kind: mm.kind, url: mm.url, name: mm.name};
+    outWin.postMessage({t: 'full', s: JSON.parse(snap()), m}, '*');
+  }catch(e){}
+}
+function openProjWin(){
+  try{
+    outWin = window.open(location.pathname + '?out=1', 'lumen_out');
+    if (!outWin){ toast('Всплывающее окно заблокировано — разрешите попапы для этого сайта'); return; }
+    toast('Окно проектора открыто — перетащите его на экран проектора и нажмите ⛶', 4200);
+    setTimeout(doSync, 900);
+  }catch(e){ toast('Не удалось открыть окно: ' + e.message); }
+}
+window.addEventListener('message', e => {
+  const d = e.data;
+  if (!d || typeof d !== 'object') return;
+  if (d.t === 'hello' && !isPopup){ setTimeout(doSync, 60); }
+  if (d.t === 'full' && isPopup){
+    try{
+      popupMedia = new Map(Object.entries(d.m || {}));
+      applyState(d.s, true);
+    }catch(err){ console.error('apply state failed', err); }
+  }
+});
+
+/* ---------------- commit helpers ---------------- */
+function bumpGeo(L){ L.geoUid++; scheduleAutosave(); syncSoon(); }
+function commit(){ scheduleAutosave(); syncSoon(); }
+
+/* ---------------- UI builders ---------------- */
+function getSel(){ return state.layers.find(l => l.id === uiState.sel) || null; }
+function uiSlider(parent, label, min, max, step, get, set, fmt){
+  const row = el('div', 'row');
+  const lab = el('label', '', label);
+  const val = el('span', 'val');
+  const inp = el('input'); inp.type = 'range';
+  inp.min = min; inp.max = max; inp.step = step; inp.value = get();
+  const refresh = () => { val.textContent = fmt ? fmt(get()) : String(Math.round(get()*100)/100); };
+  refresh();
+  inp.addEventListener('pointerdown', () => pushUndo());
+  inp.addEventListener('keydown', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') pushUndo(); });
+  inp.addEventListener('input', () => { set(parseFloat(inp.value)); refresh(); });
+  row.append(lab, val, inp);
+  parent.append(row);
+  return {refresh};
+}
+function uiColor(parent, label, get, set){
+  const row = el('div', 'row');
+  row.append(el('label', '', label));
+  const inp = el('input'); inp.type = 'color'; inp.value = get();
+  inp.addEventListener('pointerdown', () => pushUndo());
+  inp.addEventListener('input', () => set(inp.value));
+  row.append(inp);
+  parent.append(row);
+}
+function uiSelect(parent, label, opts, get, set){
+  const row = el('div', 'row');
+  row.append(el('label', '', label));
+  const s = el('select');
+  opts.forEach(([v, t]) => { const o = el('option', '', t); o.value = v; s.append(o); });
+  s.value = get();
+  s.addEventListener('change', () => { pushUndo(); set(s.value); });
+  row.append(s);
+  parent.append(row);
+}
+function uiCheck(parent, label, get, set){
+  const lab = el('label', 'chk');
+  const inp = el('input'); inp.type = 'checkbox'; inp.checked = !!get();
+  inp.addEventListener('change', () => { pushUndo(); set(inp.checked); });
+  lab.append(inp, el('span', '', label));
+  parent.append(lab);
+}
+function uiTextarea(parent, label, get, set){
+  const row = el('div', 'row');
+  row.append(el('label', '', label));
+  const ta = el('textarea');
+  ta.rows = 2;
+  ta.value = get() || '';
+  ta.addEventListener('change', () => { pushUndo(); set(ta.value); });
+  row.append(ta);
+  parent.append(row);
+}
+function uiBtns(parent, opts){
+  const d = el('div', 'btncol');
+  opts.forEach(([label, fn, cls]) => { const b = el('button', 'btn' + (cls ? ' ' + cls : ''), label); b.addEventListener('click', fn); d.append(b); });
+  parent.append(d);
+  return d;
+}
+function uiSection(parent, title, open){
+  if (title == null){ const d = el('div', 'sec'); parent.append(d); return d; }
+  const det = el('details'); if (open) det.open = true;
+  det.append(el('summary', '', title));
+  const inner = el('div', 'inner');
+  det.append(inner);
+  parent.append(det);
+  return inner;
+}
+
+/* ---------------- props panel ---------------- */
+let fileCtx = null;
+function renderProps(){
+  const P = $('props');
+  P.innerHTML = '';
+  const L = getSel();
+  if (!L){
+    P.append(el('h3', 'ptitle', 'Сцена'));
+    const s1 = uiSection(P, null);
+    uiColor(s1, 'Фон выхода', () => state.output.bg, v => { state.output.bg = v; commit(); });
+    uiSlider(s1, 'Общая яркость', 0, 2, 0.01, () => state.master.brightness, v => { state.master.brightness = v; });
+    P.append(el('div', 'note', 'Выберите слой в списке слева — или тапните по нему прямо на сцене.'));
+    const s2 = uiSection(P, 'Быстрое добавление', true);
+    uiBtns(s2, [
+      ['▭ Квад', () => addLayer('quad')],
+      ['▦ Сетка', () => addLayer('mesh')],
+      ['🧊 Куб 3D', () => addLayer('cube')]
+    ]);
+    return;
+  }
+  // header
+  const hd = uiSection(P, null);
+  const row = el('div', 'row');
+  const name = el('input'); name.type = 'text'; name.value = L.name;
+  name.addEventListener('change', () => { L.name = name.value || L.name; renderLayers(); commit(); });
+  row.append(el('label', '', 'Название'), name);
+  hd.append(row);
+  const typeNames = {quad:'▭ Квад (4 угла)', mesh:'▦ Сетка (mesh)', cube:'🧊 Куб 3D'};
+  hd.append(el('div', 'note', typeNames[L.type]));
+
+  // visibility & blend
+  const sv = uiSection(P, 'Режим и наложение', true);
+  uiSlider(sv, 'Прозрачность', 0, 1, 0.01, () => L.opacity, v => { L.opacity = v; });
+  uiSlider(sv, 'Яркость слоя', 0, 2, 0.01, () => L.brightness, v => { L.brightness = v; });
+  uiSelect(sv, 'Смешивание', [['normal','Обычное'], ['add','Сложение (add)'], ['screen','Screen'], ['multiply','Умножение']], () => L.blend, v => { L.blend = v; });
+  uiCheck(sv, 'Слой виден', () => L.visible, v => { L.visible = v; renderLayers(); commit(); });
+  uiBtns(sv, [[ state.master.solo === L.id ? '👥 Показать все слои' : '👤 Только этот слой', () => {
+    pushUndo();
+    state.master.solo = (state.master.solo === L.id) ? null : L.id;
+    renderProps(); syncSoon();
+    toast(state.master.solo ? '👤 Соло-режим: показывается только «' + L.name + '»' : '👥 Показаны все слои');
+  }]]);
+
+  // source
+  if (L.type !== 'cube'){
+    renderSourcePicker(uiSection(P, 'Источник', true), () => L.src, (ns) => { pushUndo(); L.src = ns; commit(); renderProps(); }, null, L);
+    // geometry
+    const sg = uiSection(P, 'Геометрия', true);
+    if (L.type === 'quad' || L.type === 'text'){
+      uiBtns(sg, [
+        ['Сбросить углы', () => { pushUndo(); L.corners = defaultCorners(); bumpGeo(L); }],
+        ['⟷ Отразить', () => { pushUndo(); L.flipH = !L.flipH; bumpGeo(L); }],
+        ['↕ Отразить', () => { pushUndo(); L.flipV = !L.flipV; bumpGeo(L); }],
+        ['↻ 90°', () => { pushUndo(); L.rot90 = !L.rot90; bumpGeo(L); }]
+      ]);
+    } else {
+      uiSelect(sg, 'Плотность сетки', [[3,'3 × 3'],[4,'4 × 4'],[6,'6 × 6'],[8,'8 × 8'],[10,'10 × 10'],[12,'12 × 12']],
+        () => String(L.mesh.n) + 'x' + String(L.mesh.m),
+        v => {
+          const [n, m] = v.split('x').map(Number);
+          pushUndo();
+          const old = L.mesh;
+          const pts = [];
+          for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++){
+            const p = bilerpGrid(old.pts, old.n, old.m, i/n, j/m);
+            pts.push({x: p.x, y: p.y});
+          }
+          L.mesh = {n, m, pts};
+          bumpGeo(L);
+        });
+      uiBtns(sg, [['Сбросить сетку', () => { pushUndo(); L.mesh.pts = defaultMeshPts(L.mesh.n, L.mesh.m); bumpGeo(L); }]]);
+    }
+    // mask
+    const sm = uiSection(P, 'Маска (полигон)', false);
+    uiCheck(sm, 'Маска включена', () => L.mask.on, v => {
+      pushUndo(); L.mask.on = v;
+      if (v && L.mask.pts.length < 3) L.mask.pts = [{u:0.18,v:0.82},{u:0.82,v:0.82},{u:0.82,v:0.18},{u:0.18,v:0.18}];
+      L.maskUid++; commit(); renderProps();
+    });
+    if (L.mask.on){
+      sm.append(el('div', 'note', 'Редактирование на сцене: таrяните оранжевые точки. Тап по ребру — добавить точку, двойной тап по точке — удалить.'));
+      uiBtns(sm, [
+        ['✕ Удалить выбранную точку', () => {
+          if (uiState.selPoint && uiState.selPoint.kind === 'mask' && L.mask.pts.length > 3){
+            pushUndo(); L.mask.pts.splice(uiState.selPoint.idx, 1); uiState.selPoint = null;
+            L.maskUid++; commit(); renderProps();
+          } else toast('Сначала тапните по точке маски на сцене');
+        }],
+        ['Очистить маску', () => { pushUndo(); L.mask.pts = [{u:0.18,v:0.82},{u:0.82,v:0.82},{u:0.82,v:0.18},{u:0.18,v:0.18}]; L.maskUid++; commit(); }]
+      ]);
+    }
+  } else {
+    renderCubeProps(P, L);
+  }
+}
+function renderSourcePicker(P, getSrc, setSrc, faceIdx, L){
+  const kinds = [
+    ['color', '🎨', 'Цвет'], ['gradient', '🌈', 'Градиент'], ['text', '🔤', 'Текст'],
+    ['pattern', '📐', 'Тест-паттерн'], ['image', '🖼', 'Картинка'], ['video', '🎬', 'Видео'],
+    ['camera', '📷', 'Камера'], ['shader', '✨', 'Эффект']
+  ].filter(k => !(faceIdx != null && k[0] === 'camera')); // камера — только для обычных слоёв
+  const grid = el('div', 'kindgrid');
+  kinds.forEach(([k, ico, nm]) => {
+    const b = el('button', 'btn' + (getSrc().kind === k ? ' sel' : ''));
+    b.innerHTML = ico + '<br>' + nm;
+    b.addEventListener('click', () => {
+      pushUndo();
+      const ns = {kind: k, fit: (k === 'image' || k === 'video') ? 'cover' : 'stretch'};
+      if (k === 'color') ns.color = '#ffffff';
+      if (k === 'gradient'){ ns.cA = '#1b2b6b'; ns.cB = '#43e0a0'; ns.speed = 0.5; ns.angle = 45; }
+      if (k === 'text'){ ns.text = 'С Новым годом! ❄️'; ns.size = 100; ns.color = '#ffffff'; ns.bg = 'none'; ns.outline = true; ns.outlineColor = '#000000'; ns.bold = true; ns.align = 'center'; ns.marquee = false; ns.mSpeed = 120; ns.countdown = false; }
+      if (k === 'pattern'){ ns.variant = 'grid'; ns.cell = 8; ns.c1 = '#111418'; ns.c2 = '#dfe6ee'; }
+      if (k === 'shader'){ const p = SHADERS[0]; ns.preset = p.id; ns.speed = 1; ns.scale = 1; ns.audio = false; ns.cA = p.cA; ns.cB = p.cB; }
+      setSrc(ns);
+    });
+    grid.append(b);
+  });
+  P.append(grid);
+  const src = getSrc();
+  if (src.kind === 'color'){
+    uiColor(P, 'Цвет', () => src.color || '#ffffff', v => { pushUndoDefer(); src.color = v; commit(); });
+  }
+  if (src.kind === 'gradient'){
+    uiColor(P, 'Цвет A', () => src.cA, v => { src.cA = v; commit(); });
+    uiColor(P, 'Цвет B', () => src.cB, v => { src.cB = v; commit(); });
+    uiSlider(P, 'Скорость', 0, 3, 0.01, () => src.speed, v => { src.speed = v; });
+    uiSlider(P, 'Угол', 0, 360, 1, () => src.angle, v => { src.angle = v; });
+  }
+  if (src.kind === 'text'){
+    uiTextarea(P, 'Текст (Enter — новая строка)', () => src.text, v => { src.text = v; commit(); });
+    uiCheck(P, '⏳ Обратный отсчёт до Нового года', () => src.countdown, v => { pushUndo(); src.countdown = v; commit(); renderProps(); });
+    uiCheck(P, '➡️ Бегущая строка', () => src.marquee, v => { pushUndo(); src.marquee = v; commit(); renderProps(); });
+    if (src.marquee) uiSlider(P, 'Скорость строки', 20, 400, 1, () => src.mSpeed, v => { src.mSpeed = v; });
+    uiSlider(P, 'Размер шрифта', 20, 300, 1, () => src.size, v => { src.size = v; commit(); });
+    uiColor(P, 'Цвет текста', () => src.color || '#ffffff', v => { src.color = v; commit(); });
+    uiCheck(P, 'Прозрачный фон', () => !src.bg || src.bg === 'none', v => { pushUndo(); src.bg = v ? 'none' : '#101418'; commit(); renderProps(); });
+    if (src.bg && src.bg !== 'none') uiColor(P, 'Цвет фона', () => src.bg, v => { src.bg = v; commit(); });
+    uiCheck(P, 'Обводка', () => src.outline, v => { pushUndo(); src.outline = v; commit(); renderProps(); });
+    if (src.outline) uiColor(P, 'Цвет обводки', () => src.outlineColor || '#000000', v => { src.outlineColor = v; commit(); });
+    uiCheck(P, 'Жирный', () => src.bold !== false, v => { pushUndo(); src.bold = v; commit(); });
+    uiSelect(P, 'Выравнивание', [['center','По центру'], ['left','По левому краю'], ['right','По правому краю']], () => src.align || 'center', v => { src.align = v; commit(); });
+    uiSelect(P, 'Заполнение', [['stretch','Растянуть'], ['cover','Заполнить (crop)'], ['contain','Целиком']], () => src.fit || 'stretch', v => { src.fit = v; commit(); });
+    P.append(el('div', 'note', '💡 Для отсчёта и бегущей строки анимация идёт и в окне проектора. Текст с обводкой отлично читается на фасадах.'));
+  }
+  if (src.kind === 'pattern'){
+    uiSelect(P, 'Вариант', [['grid','Сетка'], ['checker','Шахматка'], ['dots','Точки'], ['target','Мишень']], () => src.variant, v => { pushUndo(); src.variant = v; commit(); });
+    uiSlider(P, 'Ячеек', 2, 24, 1, () => src.cell, v => { src.cell = v; commit(); });
+    uiColor(P, 'Фон', () => src.c1, v => { src.c1 = v; commit(); });
+    uiColor(P, 'Линии', () => src.c2, v => { src.c2 = v; commit(); });
+  }
+  if (src.kind === 'image' || src.kind === 'video'){
+    const m = src.fileId ? getMedia(src.fileId) : null;
+    const bts = uiBtns(P, [[ src.kind === 'image' ? '🖼 Выбрать картинку…' : '🎬 Выбрать видео…', () => {
+      fileCtx = {setSrc, faceIdx, kind: src.kind};
+      (src.kind === 'image' ? $('fileImage') : $('fileVideo')).click();
+    }]]);
+    if (m){
+      bts.append(el('span', 'note', '📄 ' + m.name));
+    } else if (src.fileId){
+      bts.append(el('span', 'note', '⚠️ файл не найден — выберите заново'));
+    }
+    if (src.kind === 'video'){
+      uiSelect(P, 'Заполнение', [['cover','Заполнить (crop)'], ['contain','Целиком (letterbox)'], ['stretch','Растянуть']], () => src.fit || 'cover', v => { src.fit = v; commit(); });
+      const Lsel = L;
+      uiBtns(P, [['▶ / ⏸ Пуск-пауза', () => {
+        const r = ensureRT(Lsel);
+        const s = r.slots && r.slots['main'];
+        if (s && s.video){ if (s.video.paused) s.video.play().catch(()=>{}); else s.video.pause(); }
+      }]]);
+    }
+    if (src.kind === 'image'){
+      uiSelect(P, 'Заполнение', [['cover','Заполнить (crop)'], ['contain','Целиком (letterbox)'], ['stretch','Растянуть']], () => src.fit || 'cover', v => { src.fit = v; commit(); });
+    }
+  }
+  if (src.kind === 'camera'){
+    uiBtns(P, [['📷 Включить / перезапустить', () => {
+      pushUndo();
+      src.__k = Math.random(); // меняем ключ слота — пересоздастся с новой камерой
+      commit();
+    }]]);
+    P.append(el('div', 'note', 'Камера работает по https или на localhost (не из файла).'));
+  }
+  if (src.kind === 'shader'){
+    uiSelect(P, 'Эффект', SHADERS.map(s => [s.id, s.name]), () => src.preset, v => {
+      pushUndo();
+      const p = SHADERS.find(s => s.id === v);
+      src.preset = v;
+      if (p){ src.cA = p.cA; src.cB = p.cB; }
+      commit(); renderProps();
+    });
+    uiColor(P, 'Цвет A', () => src.cA, v => { src.cA = v; commit(); });
+    uiColor(P, 'Цвет B', () => src.cB, v => { src.cB = v; commit(); });
+    uiSlider(P, 'Скорость', 0, 3, 0.01, () => src.speed, v => { src.speed = v; });
+    uiSlider(P, 'Масштаб', 0.2, 4, 0.01, () => src.scale, v => { src.scale = v; });
+    uiCheck(P, 'Реакция на звук', () => src.audio, v => { src.audio = v; commit(); });
+    if (src.audio && !audio.on) P.append(el('div', 'note', '💡 Включите 🎤 в нижней панели, чтобы реагировать на музыку (без микрофона — мягкая автопульсация).'));
+  }
+}
+let lastUndoT = 0;
+function pushUndoDefer(){
+  const now = performance.now();
+  if (now - lastUndoT > 800){ pushUndo(); lastUndoT = now; }
+}
+function renderCubeProps(P, L){
+  const c = L.cube;
+  // faces
+  const sf = uiSection(P, 'Грани куба — источники', true);
+  const tabs = el('div', 'kindgrid');
+  const faceNames = ['Передняя','Задняя','Правая','Левая','Верхняя','Нижняя'];
+  faceNames.forEach((nm, i) => {
+    const b = el('button', 'btn' + (uiState.faceTab === i ? ' sel' : ''), (i+1) + ' ' + nm);
+    b.addEventListener('click', () => { uiState.faceTab = i; renderProps(); });
+    tabs.append(b);
+  });
+  sf.append(tabs);
+  sf.append(el('div', 'note', 'Грань ' + (uiState.faceTab+1) + ' — ' + faceNames[uiState.faceTab]));
+  renderSourcePicker(sf, () => c.faces[uiState.faceTab], ns => { pushUndo(); c.faces[uiState.faceTab] = ns; commit(); renderProps(); }, uiState.faceTab, L);
+
+  const s1 = uiSection(P, 'Размер и положение', false);
+  ['X','Y','Z'].forEach((ax, i) => uiSlider(s1, 'Размер ' + ax, 0.2, 5, 0.01, () => c.size[i], v => { c.size[i] = v; bumpGeo(L); }));
+  ['X','Y','Z'].forEach((ax, i) => uiSlider(s1, 'Позиция ' + ax, -4, 4, 0.01, () => c.pos[i], v => { c.pos[i] = v; bumpGeo(L); }));
+  ['X (наклон)','Y (поворот)','Z (крен объекта)'].forEach((nm, i) => uiSlider(s1, 'Поворот ' + nm, -180, 180, 0.5, () => c.rot[i], v => { c.rot[i] = v; bumpGeo(L); }));
+
+  const s2 = uiSection(P, 'Виртуальная камера', false);
+  uiSlider(s2, 'FOV (обзор)', 10, 120, 0.5, () => c.fov, v => { c.fov = v; bumpGeo(L); });
+  ['X','Y','Z'].forEach((ax, i) => uiSlider(s2, 'Камера ' + ax, i === 2 ? 0.2 : -8, i === 2 ? 15 : 8, 0.01, () => c.cam[i], v => { c.cam[i] = v; bumpGeo(L); }));
+  ['X','Y','Z'].forEach((ax, i) => uiSlider(s2, 'Цель ' + ax, -4, 4, 0.01, () => c.target[i], v => { c.target[i] = v; bumpGeo(L); }));
+  uiSlider(s2, 'Крен камеры', -180, 180, 0.5, () => c.roll, v => { c.roll = v; bumpGeo(L); });
+
+  const s3 = uiSection(P, 'Каркас для наводки', false);
+  uiCheck(s3, 'Показывать красный каркас в проекции', () => c.wire, v => { pushUndo(); c.wire = v; bumpGeo(L); });
+  uiSlider(s3, 'Толщина каркаса', 0.05, 3, 0.05, () => c.wireW, v => { c.wireW = v; bumpGeo(L); });
+  s3.append(el('div', 'note', 'Совмещайте каркас с реальными рёбрами объекта (коробки, куба), двигая камеру/объект. Потом выключите каркас.'));
+
+  uiBtns(uiSection(P, null), [
+    ['Сбросить куб', () => { pushUndo(); const d = cubeLayer(L.name); L.cube = d.cube; bumpGeo(L); renderProps(); }],
+    ['Автоповорот ⟳', () => { pushUndo(); if (L._spin){ clearInterval(L._spin); L._spin = null; } else { L._spin = setInterval(() => { c.rot[1] = (c.rot[1] + 0.4) % 360; bumpGeo(L); }, 33); } }]
+  ]);
+}
+
+/* ---------------- layers list ---------------- */
+function renderLayers(){
+  const list = $('layerList');
+  list.innerHTML = '';
+  const icons = {quad:'▭', mesh:'▦', cube:'🧊'};
+  for (let i = state.layers.length - 1; i >= 0; i--){
+    const L = state.layers[i];
+    const item = el('div', 'litem' + (uiState.sel === L.id ? ' sel' : '') + (L.visible ? '' : ' hidden-l'));
+    item.append(el('span', 'tico', icons[L.type] || '▭'));
+    item.append(el('span', 'lname', L.name));
+    const bEye = el('button', 'mini', L.visible ? '👁' : '🚫');
+    bEye.title = 'Видимость';
+    bEye.addEventListener('click', e => { e.stopPropagation(); pushUndo(); L.visible = !L.visible; renderLayers(); commit(); });
+    const bUp = el('button', 'mini', '▲');
+    bUp.title = 'Выше (ближе к зрителю)';
+    bUp.addEventListener('click', e => { e.stopPropagation(); moveLayer(i, 1); });
+    const bDn = el('button', 'mini', '▼');
+    bDn.title = 'Ниже (дальше)';
+    bDn.addEventListener('click', e => { e.stopPropagation(); moveLayer(i, -1); });
+    const bDel = el('button', 'mini', '🗑');
+    bDel.title = 'Удалить';
+    bDel.addEventListener('click', e => { e.stopPropagation(); deleteLayer(L); });
+    item.append(bEye, bUp, bDn, bDel);
+    item.addEventListener('click', () => { uiState.sel = L.id; uiState.selPoint = null; renderLayers(); renderProps(); });
+    list.append(item);
+  }
+  if (!state.layers.length) list.append(el('div', 'hint', 'Слоёв нет. Добавьте первый слой кнопкой ＋.'));
+}
+function moveLayer(i, dir){
+  const j = i + dir;
+  if (j < 0 || j >= state.layers.length) return;
+  pushUndo();
+  const t = state.layers[i]; state.layers[i] = state.layers[j]; state.layers[j] = t;
+  renderLayers(); commit();
+}
+function deleteLayer(L){
+  if (!confirm('Удалить слой «' + L.name + '»?')) return;
+  pushUndo();
+  state.layers = state.layers.filter(l => l.id !== L.id);
+  const r = rt.get(L.id);
+  if (r && r.slots) for (const k of Object.keys(r.slots)) disposeSlot(r.slots[k]);
+  rt.delete(L.id);
+  maskCanvases.delete(L.id);
+  if (L._spin) clearInterval(L._spin);
+  if (uiState.sel === L.id) uiState.sel = state.layers.length ? state.layers[state.layers.length-1].id : null;
+  renderLayers(); renderProps(); commit();
+}
+function addLayer(type){
+  pushUndo();
+  let L;
+  if (type === 'quad') L = quadLayer();
+  else if (type === 'mesh') L = meshLayer();
+  else if (type === 'text') L = textLayer();
+  else L = cubeLayer();
+  state.layers.push(L);
+  uiState.sel = L.id; uiState.selPoint = null;
+  renderLayers(); renderProps(); commit();
+  if (window.innerWidth <= 1000){ $('right').classList.add('open'); $('left').classList.remove('open'); }
+  toast('Слой добавлен: ' + L.name);
+}
+function duplicateLayer(){
+  const L = getSel();
+  if (!L){ toast('Выберите слой'); return; }
+  pushUndo();
+  const c = JSON.parse(JSON.stringify(L));
+  c.id = newId();
+  c.name = L.name + ' (копия)';
+  if (c.corners) c.corners.forEach(p => { p.x += 24; p.y += 24; });
+  if (c.mesh) c.mesh.pts.forEach(p => { p.x += 24; p.y += 24; });
+  c.geoUid = (c.geoUid||1) + 1;
+  const nl = normalizeLayer(c);
+  state.layers.push(nl);
+  uiState.sel = nl.id;
+  renderLayers(); renderProps(); commit();
+}
+
+/* ---------------- demo & project ops ---------------- */
+function demoProject(){
+  pushUndo();
+  const W = stage.w, H = stage.h;
+  const l1 = quadLayer('Фон · плазма');
+  l1.corners = [{x:0,y:0},{x:W,y:0},{x:W,y:H},{x:0,y:H}];
+  l1.src = {kind:'shader', preset:'plasma', speed:0.7, scale:1.2, audio:true, cA:'#ff2fb3', cB:'#12d0ff', fit:'stretch'};
+  l1.opacity = 0.92;
+  const l2 = meshLayer('Поток · аврора', 6, 6);
+  l2.src = {kind:'shader', preset:'aurora', speed:0.8, scale:1.3, audio:true, cA:'#43e0a0', cB:'#7a5cff', fit:'stretch'};
+  l2.mesh.pts = defaultMeshPts(6, 6).map(p => ({x: p.x, y: lerp(H*0.60, H*0.97, (p.y - H*0.16)/(H*0.68))}));
+  l2.opacity = 0.95;
+  const l3 = cubeLayer('Куб 3D');
+  l3.cube.rot = [0, 28, 0];
+  l3.cube.cam = [0, 0.7, 3.4];
+  l3.cube.wire = true;
+  l3.cube.faces = [
+    {kind:'shader', preset:'fire', speed:1, scale:1, audio:false, cA:'#ff9a3c', cB:'#8f1020', fit:'stretch'},
+    {kind:'color', color:'#0e7a5f'},
+    {kind:'color', color:'#2456b8'},
+    {kind:'color', color:'#8a2f2f'},
+    {kind:'gradient', cA:'#ffb454', cB:'#12d0ff', speed:0.6, angle:60, fit:'stretch'},
+    {kind:'color', color:'#3a2f70'}
+  ];
+  state.layers = [l1, l2, l3];
+  state.output.bg = '#04060b';
+  uiState.sel = l3.id;
+  renderLayers(); renderProps(); commit();
+  fitView();
+  toast('Демо загружено: три слоя. Попробуйте выделить слой и потянуть углы.');
+}
+function demoNY(){
+  pushUndo();
+  const W = stage.w, H = stage.h;
+  const l1 = quadLayer('Небо · салют');
+  l1.corners = [{x:0,y:0},{x:W,y:0},{x:W,y:H},{x:0,y:H}];
+  l1.src = {kind:'shader', preset:'fireworks', speed:0.8, scale:1, audio:true, cA:'#ffd27a', cB:'#0a1230', fit:'stretch'};
+  const l2 = meshLayer('Гирлянда', 8, 3);
+  l2.src = {kind:'shader', preset:'garland', speed:1, scale:1.1, audio:true, cA:'#ffffff', cB:'#050a18', fit:'stretch'};
+  l2.mesh.pts = defaultMeshPts(8, 3).map(p => ({x: p.x, y: lerp(H*0.64, H*0.97, (p.y - H*0.16)/(H*0.68))}));
+  const l3 = textLayer('Поздравление');
+  const y0 = H*0.20, y1 = H*0.40;
+  l3.corners = [{x:W*0.12, y:y0}, {x:W*0.88, y:y0}, {x:W*0.88, y:y1}, {x:W*0.12, y:y1}];
+  l3.src = {kind:'text', text:'С Новым 2027 годом! ❄️', size:120, color:'#ffd27a', bg:'none', outline:true, outlineColor:'#2a0a0a', bold:true, align:'center', marquee:false, mSpeed:120, countdown:false, fit:'stretch'};
+  const l4 = cubeLayer('Куб · 2027');
+  l4.cube.rot = [0, 26, 0];
+  l4.cube.cam = [0, 0.75, 3.5];
+  l4.cube.wire = true;
+  l4.cube.faces = [
+    {kind:'text', text:'2027', size:240, color:'#ffffff', bg:'none', outline:true, outlineColor:'#7a1010', bold:true, align:'center', marquee:false, mSpeed:120, countdown:false, fit:'stretch'},
+    {kind:'color', color:'#a01220'},
+    {kind:'color', color:'#0e6b3a'},
+    {kind:'color', color:'#123a7a'},
+    {kind:'shader', preset:'frost', speed:0.6, scale:1, audio:false, cA:'#eaf6ff', cB:'#0a2a5e', fit:'stretch'},
+    {kind:'color', color:'#5a3a10'}
+  ];
+  state.layers = [l1, l2, l3, l4];
+  state.output.bg = '#040a18';
+  state.master.nySnow = true;
+  applyNYUI();
+  uiState.sel = l4.id;
+  $('btnNY').classList.toggle('on', state.master.nySnow);
+  renderLayers(); renderProps(); commit();
+  fitView();
+  toast('🎆 Новогоднее шоу готово: салют, гирлянда, поздравление, куб-2027 и снег');
+}
+function doExport(){
+  const out = {v:1, app:'lumen-mapper', state: JSON.parse(snap()), media:{}};
+  for (const [id, m] of media){
+    out.media[id] = {kind: m.kind, name: m.name};
+    if (m.dataURL) out.media[id].dataURL = m.dataURL;
+  }
+  download('lumen-project.json', JSON.stringify(out));
+  toast('Проект сохранён в файл (видео и камера не включаются в экспорт)');
+}
+function doImport(){
+  $('fileProject').click();
+}
+$('fileProject').addEventListener('change', e => {
+  const f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  const fr = new FileReader();
+  fr.onload = () => {
+    try{
+      const d = JSON.parse(fr.result);
+      if (!d.state) throw new Error('нет данных проекта');
+      pushUndo();
+      media.clear();
+      for (const [id, m] of Object.entries(d.media || {})){
+        if (m.dataURL){
+          fetch(m.dataURL).then(r => r.blob()).then(b => {
+            media.set(id, {id, kind: m.kind, name: m.name, url: URL.createObjectURL(b), dataURL: m.dataURL});
+            invalidateSlots();
+            commit();
+          }).catch(()=>{});
+        } else {
+          media.set(id, {id, kind: m.kind, name: m.name, url: null});
+        }
+      }
+      applyState(d.state);
+      toast('Проект загружен');
+    }catch(err){ toast('Ошибка импорта: ' + err.message); }
+  };
+  fr.readAsText(f);
+});
+
+/* ---------------- file inputs ---------------- */
+$('fileImage').addEventListener('change', e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (f && fileCtx){ const id = addMediaFile(f, 'image'); const ns = {kind:'image', fileId:id, fit:'cover'}; fileCtx.setSrc(ns); }
+  fileCtx = null;
+});
+$('fileVideo').addEventListener('change', e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (f && fileCtx){ const id = addMediaFile(f, 'video'); const ns = {kind:'video', fileId:id, fit:'cover'}; fileCtx.setSrc(ns); }
+  fileCtx = null;
+});
+
+/* ---------------- topbar / botbar ---------------- */
+function togglePlaymode(on){
+  document.body.classList.toggle('playmode', on);
+  $('btnEdit').classList.toggle('on', !on);
+}
+$('btnEdit').addEventListener('click', () => togglePlaymode(!document.body.classList.contains('playmode')));
+$('btnReveal').addEventListener('click', () => togglePlaymode(false));
+$('btnFull').addEventListener('click', async () => {
+  let ok = false;
+  try{ await document.documentElement.requestFullscreen(); ok = true; }catch(e){}
+  togglePlaymode(true);
+  if (!ok && isTouch) toast('iOS Safari не даёт полноэкранный режим из страницы — добавьте сайт на экран «Домой» (Поделиться → На экран «Домой»), там будет без рамок', 5200);
+});
+$('btnOutFull').addEventListener('click', async () => {
+  try{ await document.documentElement.requestFullscreen(); }catch(e){ toast('Полный экран недоступен — нажмите F11'); }
+});
+$('btnProjWin').addEventListener('click', openProjWin);
+$('btnUndo').addEventListener('click', doUndo);
+$('btnRedo').addEventListener('click', doRedo);
+$('btnDemo').addEventListener('click', demoProject);
+$('btnDemoNY').addEventListener('click', demoNY);
+function applyNYUI(){
+  document.body.classList.toggle('nytheme', !!state.master.nySnow);
+  try{ localStorage.setItem('lumen.ny', state.master.nySnow ? '1' : '0'); }catch(e){}
+}
+$('btnNY').addEventListener('click', () => {
+  state.master.nySnow = !state.master.nySnow;
+  $('btnNY').classList.toggle('on', state.master.nySnow);
+  applyNYUI();
+  toast(state.master.nySnow ? '🎄 Новогодний режим: снег и тема включены' : 'Новогодний режим выключен');
+  syncSoon();
+});
+$('btnShot').addEventListener('click', () => { pendingShot = true; });
+$('btnExport').addEventListener('click', doExport);
+$('btnImport').addEventListener('click', doImport);
+$('btnDupL').addEventListener('click', duplicateLayer);
+$('btnHelp').addEventListener('click', () => openHelp());
+$('btnPlay').addEventListener('click', () => {
+  state.master.freeze = !state.master.freeze;
+  $('btnPlay').classList.toggle('act', state.master.freeze);
+  $('btnPlay').textContent = state.master.freeze ? '▶ Плей' : '⏸ Пауза';
+  syncSoon();
+});
+$('btnBlack').addEventListener('click', () => {
+  state.master.blackout = !state.master.blackout;
+  $('btnBlack').classList.toggle('act', state.master.blackout);
+  syncSoon();
+});
+$('btnGridOut').addEventListener('click', () => {
+  state.master.grid = !state.master.grid;
+  $('btnGridOut').classList.toggle('act', state.master.grid);
+  syncSoon();
+});
+$('btnMic').addEventListener('click', () => { audio.on ? micOff() : micOn(); });
+$('masterBright').addEventListener('input', e => { state.master.brightness = parseFloat(e.target.value); syncSoon(); });
+// mobile drawers
+$('btnLayers').addEventListener('click', () => { $('left').classList.toggle('open'); $('right').classList.remove('open'); });
+$('btnProps').addEventListener('click', () => { $('right').classList.toggle('open'); $('left').classList.remove('open'); });
+// add menu
+const addmenu = $('addmenu');
+$('btnAdd').addEventListener('click', e => {
+  const r = e.target.getBoundingClientRect();
+  addmenu.style.display = addmenu.style.display === 'block' ? 'none' : 'block';
+  addmenu.style.left = Math.min(r.left, window.innerWidth - 250) + 'px';
+  addmenu.style.top = (r.bottom + 6) + 'px';
+});
+document.addEventListener('pointerdown', e => {
+  if (addmenu.style.display === 'block' && !addmenu.contains(e.target) && e.target.id !== 'btnAdd') addmenu.style.display = 'none';
+}, true);
+addmenu.querySelectorAll('.mi').forEach(b => b.addEventListener('click', () => {
+  addmenu.style.display = 'none';
+  addLayer(b.dataset.t);
+}));
+
+/* ---------------- keyboard ---------------- */
+document.addEventListener('keydown', e => {
+  const tag = (e.target && e.target.tagName) || '';
+  if (['INPUT','SELECT','TEXTAREA'].includes(tag)) return;
+  const k = e.key.toLowerCase();
+  if ((e.ctrlKey || e.metaKey) && k === 'z'){ e.preventDefault(); e.shiftKey ? doRedo() : doUndo(); return; }
+  if ((e.ctrlKey || e.metaKey) && k === 'y'){ e.preventDefault(); doRedo(); return; }
+  if (k === 'e'){ togglePlaymode(!document.body.classList.contains('playmode')); return; }
+  if (k === 'b'){ $('btnBlack').click(); return; }
+  if (k === 'g'){ $('btnGridOut').click(); return; }
+  if (k === ' '){ e.preventDefault(); $('btnPlay').click(); return; }
+  if (k === 'f'){ $('btnFull').click(); return; }
+  if (k === 'escape'){
+    if ($('modal').style.display === 'flex') closeModal();
+    else if (document.body.classList.contains('playmode')) togglePlaymode(false);
+    return;
+  }
+  if (k === 'delete' || k === 'backspace'){
+    const L = getSel();
+    if (L) deleteLayer(L);
+    return;
+  }
+  if (k.startsWith('arrow')){
+    const L = getSel();
+    if (!L) return;
+    const step = (e.shiftKey ? 10 : 1);
+    const dx = k === 'arrowleft' ? -step : k === 'arrowright' ? step : 0;
+    const dy = k === 'arrowup' ? -step : k === 'arrowdown' ? step : 0;
+    if (!dx && !dy) return;
+    pushUndo();
+    if (uiState.selPoint){
+      const sp = uiState.selPoint;
+      if (sp.kind === 'corner'){ L.corners[sp.idx].x += dx; L.corners[sp.idx].y += dy; }
+      if (sp.kind === 'mesh'){ L.mesh.pts[sp.idx].x += dx; L.mesh.pts[sp.idx].y += dy; }
+    } else if (L.type === 'quad' || L.type === 'text'){ L.corners.forEach(c => { c.x += dx; c.y += dy; }); }
+    else if (L.type === 'mesh'){ L.mesh.pts.forEach(p => { p.x += dx; p.y += dy; }); }
+    bumpGeo(L);
+  }
+});
+
+/* ---------------- help ---------------- */
+function openHelp(){
+  const c = $('modalCard');
+  c.innerHTML = `
+    <h2>LUMEN Mapper — проекционное мэппинг-шоу</h2>
+    <p style="color:#8b93a5">Превращает любой проектор (TouYinger TS-2 и любые другие «глупые» проекторы без своего софта) в инструмент 3D-мэппинга. Всё считается в браузере, интернет не нужен.</p>
+    <h4>🚀 Быстрый старт</h4>
+    <ol>
+      <li>Кнопка <b>＋ Слой</b> → выберите <b>▭ Квад</b> (для стен и экранов), <b>▦ Сетку</b> (для сложных поверхностей), <b>🧊 Куб 3D</b> (для коробок/объёмных объектов) или <b>🔤 Текст</b> (поздравления, отсчёт, бегущая строка).</li>
+      <li>В свойствах слоя выберите <b>источник</b>: тест-паттерн для наводки, картинку, видео, камеру, текст или один из 12 живых эффектов (включая 🎆 Салют, ❄️ Снегопад, 💡 Гирлянду, ❄️ Морозные узоры).</li>
+      <li>Перетаскивайте углы/точки прямо на сцене, пока контент не совпадёт с реальной поверхностью. Маска — в панели свойств.</li>
+    </ol>
+    <h4>🎄 Новогодние фишки</h4>
+    <ul>
+      <li><b>🎄</b> в верхней панели — снег поверх всей проекции + праздничная тема (в НГ-версии включено по умолчанию).</li>
+      <li><b>🎆 НГ-шоу</b> — готовое шоу: салют на всё небо, гирлянда, «С Новым 2027 годом!», куб с «2027» и морозными узорами.</li>
+      <li>Источник <b>🔤 Текст</b>: свой текст, <b>обратный отсчёт до Нового года</b> (в ночь 1 января показывает «С НОВЫМ ГОДОМ!»), бегущая строка, обводка, прозрачный фон.</li>
+      <li>📸 внизу — сохранить снимок кадра в PNG.</li>
+      <li>👤 «Только этот слой» в свойствах — соло-режим для проверки слоёв по одному.</li>
+    </ul>
+    <h4>📱 iPhone + AirPlay (ваш случай)</h4>
+    <ol>
+      <li>Откройте этот файл в Safari на iPhone. Настройте шоу.</li>
+      <li>Нажмите <b>⛶ Полный экран</b> — интерфейс скроется, останется только картинка.</li>
+      <li>Включите <b>AirPlay-повтор экрана</b> → выберите проектор (TouYinger TS-2 обычно принимает AirPlay через встроенный AirScreen/«Беспроводная проекция»). Вся картинка уйдёт на проектор.</li>
+      <li>Чтобы вернуться к редактору — тапните зелёную кнопку ✏️ в углу.</li>
+      <li>💡 Совет: «Поделиться → На экран “Домой”» — сайт откроется без адресной строки. Держите iPhone в альбомной ориентации, а на проекторе выберите «полный экран/автоподгонку».</li>
+    </ol>
+    <h4>💻 Ноутбук + HDMI</h4>
+    <p>Кнопка <b>🖥 Проектор</b> открывает второе окно-дублёр: перетащите его на экран проектора, нажмите в нём ⛶ — и правьте шоу в основном окне. Второй вариант: просто <b>⛶ Полный экран</b> в этом окне.</p>
+    <h4>🧊 Как работает куб 3D</h4>
+    <p>Включите <b>красный каркас</b> и ползунками камеры (FOV, позиция, цель) совмещайте виртуальные рёбра с реальными рёбрами коробки. Каждой грани — свой источник. Потом каркас можно выключить.</p>
+    <h4>⌨️ Горячие клавиши (на компьютере)</h4>
+    <p><span class="kbd">E</span> редактор · <span class="kbd">B</span> чёрный · <span class="kbd">G</span> сетка совмещения · <span class="kbd">Пробел</span> пауза · <span class="kbd">F</span> полный экран · <span class="kbd">Del</span> удалить слой · <span class="kbd">Ctrl+Z</span>/<span class="kbd">Ctrl+Y</span> отмена/возврат · <span class="kbd">стрелки</span> двигать точки (Shift — быстрее)</p>
+    <h4>⚠️ Заметки</h4>
+    <ul>
+      <li>Проект автосохраняется в браузере. <b>⬇ Экспорт</b> — файл .json (картинки сохраняются, видео — нет, его нужно выбрать заново после импорта).</li>
+      <li>Камера и микрофон требуют https или localhost.</li>
+      <li>Видео на iPhone: лучше всего H.264 MP4.</li>
+      <li>Если картинка чёрная — проверьте кнопку <b>⬛ Чёрный</b> внизу.</li>
+    </ul>
+    <button class="btn close" id="btnCloseHelp">Понятно, поехали</button>`;
+  $('modal').style.display = 'flex';
+  $('btnCloseHelp').addEventListener('click', closeModal);
+}
+function closeModal(){ $('modal').style.display = 'none'; try{ localStorage.setItem('lumen.seen', '1'); }catch(e){} }
+
+/* ---------------- main loop ---------------- */
+let frames = 0, fpsT = 0, pendingShot = false;
+function saveShot(){
+  try{
+    glc.toBlob(b => {
+      if (!b){ toast('Не удалось сделать снимок'); return; }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(b);
+      a.download = 'lumen-frame-' + Date.now() + '.png';
+      document.body.append(a); a.click();
+      setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1200);
+      toast('📸 Снимок кадра сохранён');
+    }, 'image/png');
+  }catch(e){ toast('Снимок не удался: ' + e.message); }
+}
+function loop(t){
+  requestAnimationFrame(loop);
+  const dt = Math.min(0.05, (t - lastT) / 1000 || 0.016);
+  lastT = t;
+  if (!glReady) return;
+  if (!state.master.freeze) clock += dt;
+  updateAudio();
+  resize();
+  const bg = hex2rgb(state.output.bg);
+  gl.viewport(0, 0, canvasW, canvasH);
+  if (state.master.blackout){
+    gl.clearColor(0, 0, 0, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+  } else {
+    gl.clearColor(bg[0], bg[1], bg[2], 1);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.disable(gl.DEPTH_TEST);
+    const solo = state.master.solo;
+    for (const L of state.layers){
+      if (solo && L.id !== solo) continue;
+      drawLayer(L);
+    }
+    if (state.master.nySnow) drawSnowOverlay(dt);
+    if (state.master.grid) drawGridOverlay();
+  }
+  if (pendingShot){ pendingShot = false; saveShot(); }
+  const editorOn = !document.body.classList.contains('playmode') && !isPopup;
+  if (editorOn){
+    uic.style.display = 'block';
+    drawOverlay();
+  } else {
+    uic.style.display = 'none';
+  }
+  frames++;
+  if (t - fpsT > 500){
+    $('fps').textContent = Math.round(frames * 1000 / (t - fpsT)) + ' fps';
+    frames = 0; fpsT = t;
+  }
+}
+
+/* ---------------- boot ---------------- */
+try{
+  initGL();
+}catch(e){
+  fatal('Не удалось инициализировать WebGL: ' + e.message);
+  return;
+}
+resize();
+if (isPopup){
+  applyState({layers: []}, true);
+} else if (!loadAutosave()){
+  const dp = defaultProject();
+  applyState(dp, true);
+}
+fitView();
+window.addEventListener('resize', () => { resize(); });
+if (window.visualViewport) window.visualViewport.addEventListener('resize', () => { resize(); });
+if (isPopup){
+  try{ window.opener && window.opener.postMessage({t:'hello'}, '*'); }catch(e){}
+  setTimeout(() => { try{ window.opener && window.opener.postMessage({t:'hello'}, '*'); }catch(e){} }, 400);
+  $('btnOutFull').style.display = 'block';
+} else {
+  renderLayers();
+  renderProps();
+  let seen = false;
+  try{ seen = !!localStorage.getItem('lumen.seen'); }catch(e){}
+  if (!seen && !isTouch) openHelp();
+  if (!seen && isTouch) openHelp();
+}
+$('masterBright').value = state.master.brightness;
+$('btnNY').classList.toggle('on', !!state.master.nySnow);
+applyNYUI();
+window.__LUMEN = { state, rt, getGeo, slotTex, SHADERS, stage, slotRT, cubeData, addMediaFile, commit };
+requestAnimationFrame(loop);
+
+})();
+</script>
+</body>
+</html>

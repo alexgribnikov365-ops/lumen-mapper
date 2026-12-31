@@ -22,8 +22,9 @@ canvas.layer-canvas{position:absolute;inset:0;width:100%;height:100%;display:blo
 #glcanvas{z-index:1;}
 #uicanvas{z-index:2;touch-action:none;cursor:crosshair;}
 /* ---------- top bar ---------- */
-#topbar{position:absolute;top:0;left:0;right:0;height:46px;z-index:20;display:flex;align-items:center;
-  gap:6px;padding:0 8px;background:var(--panel);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+#topbar{position:absolute;top:0;left:0;right:0;height:calc(46px + env(safe-area-inset-top, 0px));
+  padding-top:env(safe-area-inset-top, 0px);z-index:20;display:flex;align-items:center;
+  gap:6px;padding-left:8px;padding-right:8px;background:var(--panel);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
   border-bottom:1px solid var(--line);}
 .brand{font-weight:700;letter-spacing:.06em;margin:0 8px 0 2px;font-size:14px;}
 .brand span{color:var(--acc);font-weight:600;}
@@ -42,8 +43,16 @@ canvas.layer-canvas{position:absolute;inset:0;width:100%;height:100%;display:blo
   border:1px solid var(--line);border-radius:14px;overflow-y:auto;overflow-x:hidden;
   transition:transform .22s ease,opacity .22s ease;}
 .panel::-webkit-scrollbar{width:8px;} .panel::-webkit-scrollbar-thumb{background:#2a3346;border-radius:4px;}
-#left{top:54px;left:8px;width:236px;max-width:44vw;bottom:52px;padding:8px;}
-#right{top:54px;right:8px;width:284px;max-width:52vw;bottom:52px;padding:10px;}
+#left{top:calc(env(safe-area-inset-top, 0px) + 52px);left:8px;width:236px;max-width:46vw;bottom:calc(env(safe-area-inset-bottom, 0px) + 50px);padding:8px;}
+#right{top:calc(env(safe-area-inset-top, 0px) + 52px);right:8px;width:272px;max-width:48vw;bottom:calc(env(safe-area-inset-bottom, 0px) + 50px);padding:10px;}
+.phead{display:flex;align-items:center;justify-content:space-between;gap:8px;position:sticky;z-index:2;
+  background:var(--panel);border-bottom:1px solid var(--line);}
+#left .phead{top:-8px;margin:-8px -8px 6px;padding:8px 10px 7px 2px;}
+#right .phead{top:-10px;margin:-10px -10px 6px;padding:8px 10px 7px 0;}
+.phead h3{margin:0;}
+.pclose{background:none;border:none;color:var(--dim);font-size:17px;line-height:1;padding:6px 10px;cursor:pointer;}
+.pclose:hover{color:var(--txt);}
+@media (min-width:1001px){ .pclose{display:none;} }
 h3.ptitle{margin:2px 0 8px;font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:var(--dim);}
 .sec{border-top:1px solid var(--line);padding:10px 2px 12px;margin-top:4px;}
 .sec:first-of-type{border-top:none;}
@@ -84,8 +93,9 @@ details .inner{padding:2px 10px 8px;}
 .litem .mini{background:none;border:none;color:var(--dim);font-size:13px;padding:3px 4px;cursor:pointer;border-radius:6px;}
 .litem .mini:hover{color:var(--txt);background:rgba(255,255,255,.08);}
 /* ---------- bottom bar ---------- */
-#botbar{position:absolute;bottom:0;left:0;right:0;height:44px;z-index:20;display:flex;align-items:center;gap:7px;
-  padding:0 10px;background:var(--panel);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);}
+#botbar{position:absolute;bottom:0;left:0;right:0;height:calc(44px + env(safe-area-inset-bottom, 0px));
+  padding-bottom:env(safe-area-inset-bottom, 0px);z-index:20;display:flex;align-items:center;gap:7px;
+  padding-left:10px;padding-right:10px;background:var(--panel);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);}
 #botbar .btn{padding:6px 10px;}
 #fps{color:var(--dim);font-size:11px;min-width:52px;text-align:right;font-variant-numeric:tabular-nums;}
 #masterBright{width:90px;accent-color:var(--acc);}
@@ -126,12 +136,35 @@ body.outmode #uicanvas{pointer-events:none;display:none;}
 @media (max-width:1000px){
   .mobile-only{display:inline-block;}
   .desktop-only{display:none!important;}
-  #left{transform:translateX(-110%);opacity:0;pointer-events:none;}
+  .bl{display:none;}
+  .brand{font-size:13px;letter-spacing:.04em;margin-right:0;}
+  .brand span{display:none;}
+  #topbar{gap:4px;padding-left:6px;padding-right:6px;}
+  .btn{padding:9px;min-width:40px;text-align:center;font-size:13px;}
+  #btnAdd{padding:9px 11px;}
+  #fps{display:none;}
+  #masterBright{width:62px;}
+  #botbar{gap:5px;padding-left:6px;padding-right:6px;}
+  #botbar .btn{padding:9px;min-width:42px;}
+  #left{width:min(76vw,252px);max-width:76vw;transform:translateX(-110%);opacity:0;pointer-events:none;}
   #left.open{transform:none;opacity:1;pointer-events:auto;}
-  #right{transform:translateX(110%);opacity:0;pointer-events:none;}
+  #right{width:min(80vw,266px);max-width:80vw;transform:translateX(110%);opacity:0;pointer-events:none;}
   #right.open{transform:none;opacity:1;pointer-events:auto;}
-  .btn{padding:8px 10px;font-size:12px;}
-  .brand{font-size:12.5px;margin-right:2px;}
+  .row{margin:6px 0;}
+  .row label{font-size:11.5px;}
+  .row .val{font-size:11px;}
+  .row input[type=range]{height:26px;}
+  .row input[type=color]{width:40px;height:26px;}
+  .kindgrid{gap:5px;}
+  .kindgrid .btn{padding:9px 2px;font-size:11px;}
+  details summary{padding:9px;}
+  details .inner{padding:2px 8px 8px;}
+  .litem{padding:6px;gap:5px;}
+  .litem .mini{font-size:15px;padding:5px 6px;}
+  .note{font-size:11px;}
+  .hint{font-size:10.5px;}
+  .chk{margin:6px 0;}
+  #modal .card{padding:16px 14px;}
 }
 </style>
 </head>
@@ -146,19 +179,19 @@ body.outmode #uicanvas{pointer-events:none;display:none;}
       <div class="brand">LUMEN <span>Mapper ❄️</span></div>
     </div>
     <div class="tb-group">
-      <button id="btnAdd" class="btn">＋ Слой ▾</button>
+      <button id="btnAdd" class="btn" title="Добавить слой">＋<span class="bl"> Слой ▾</span></button>
       <button id="btnUndo" class="btn icon desktop-only" title="Отменить (Ctrl+Z)">↺</button>
       <button id="btnRedo" class="btn icon desktop-only" title="Вернуть (Ctrl+Y)">↻</button>
     </div>
     <div class="grow"></div>
     <div class="tb-group">
-      <button id="btnEdit" class="btn on" title="Показать/скрыть редактор (E)">✏️ Правка</button>
+      <button id="btnEdit" class="btn on" title="Показать/скрыть редактор (E)">✏️<span class="bl"> Правка</span></button>
       <button id="btnNY" class="btn on" title="Новогодний режим: снег + тема">🎄</button>
-      <button id="btnDemo" class="btn desktop-only" title="Демо-шоу (обычное)">✨ Демо</button>
-      <button id="btnDemoNY" class="btn desktop-only" title="Новогоднее демо-шоу">🎆 НГ-шоу</button>
+      <button id="btnDemo" class="btn desktop-only" title="Демо-шоу (обычное)">✨<span class="bl"> Демо</span></button>
+      <button id="btnDemoNY" class="btn desktop-only" title="Новогоднее демо-шоу">🎆<span class="bl"> НГ-шоу</span></button>
       <button id="btnExport" class="btn icon desktop-only" title="Экспорт проекта">⬇</button>
       <button id="btnImport" class="btn icon desktop-only" title="Импорт проекта">⬆</button>
-      <button id="btnProjWin" class="btn desktop-only" title="Отдельное окно для проектора">🖥 Проектор</button>
+      <button id="btnProjWin" class="btn desktop-only" title="Отдельное окно для проектора">🖥<span class="bl"> Проектор</span></button>
       <button id="btnFull" class="btn icon" title="Полный экран выхода (F)">⛶</button>
       <button id="btnHelp" class="btn icon" title="Справка">?</button>
       <button id="btnProps" class="btn icon mobile-only" title="Свойства">⚙︎</button>
@@ -166,7 +199,7 @@ body.outmode #uicanvas{pointer-events:none;display:none;}
   </div>
 
   <aside id="left" class="panel">
-    <h3 class="ptitle">Слои (низ → верх)</h3>
+    <div class="phead"><h3 class="ptitle">Слои (низ → верх)</h3><button class="pclose" data-close="left" title="Закрыть">✕</button></div>
     <div id="layerList"></div>
     <div class="hint">Слои рисуются снизу вверх: элемент ниже в списке — раньше по отрисовке.</div>
     <div class="btncol">
@@ -175,13 +208,14 @@ body.outmode #uicanvas{pointer-events:none;display:none;}
   </aside>
 
   <aside id="right" class="panel">
+    <div class="phead"><h3 class="ptitle">Свойства</h3><button class="pclose" data-close="right" title="Закрыть">✕</button></div>
     <div id="props"></div>
   </aside>
 
   <div id="botbar">
-    <button id="btnPlay" class="btn" title="Пауза/плей (Пробел)">⏸ Пауза</button>
-    <button id="btnBlack" class="btn" title="Всё чёрным (B)">⬛ Чёрный</button>
-    <button id="btnGridOut" class="btn" title="Сетка совмещения поверх всего (G)">⊞ Сетка</button>
+    <button id="btnPlay" class="btn" title="Пауза/плей (Пробел)">⏸<span class="bl"> Пауза</span></button>
+    <button id="btnBlack" class="btn" title="Всё чёрным (B)">⬛<span class="bl"> Чёрный</span></button>
+    <button id="btnGridOut" class="btn" title="Сетка совмещения поверх всего (G)">⊞<span class="bl"> Сетка</span></button>
     <button id="btnMic" class="btn icon" title="Микрофон — аудио-реактивность">🎤</button>
     <button id="btnShot" class="btn icon" title="Снимок кадра (PNG)">📸</button>
     <div class="grow"></div>
@@ -221,6 +255,8 @@ const glc = $('glcanvas'), uic = $('uicanvas');
 const isPopup = new URLSearchParams(location.search).get('out') === '1';
 if (isPopup) document.body.classList.add('outmode');
 const isTouch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+const HS_HANDLE = isTouch ? 13 : 9;   // размер ручек на сцене (экранные px)
+const HIT_R = isTouch ? 26 : 16;      // радиус попадания по ручке
 
 /* ---------------- utils ---------------- */
 function el(tag, cls, text){ const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; }
@@ -1529,9 +1565,16 @@ function drawSnowOverlay(dt){
 const view = { z: 1, x: 0, y: 0, user: false };
 function fitView(){
   const r = $('app').getBoundingClientRect();
-  view.z = Math.min((r.width - 40) / stage.w, (r.height - 110) / stage.h);
+  let topM = 50, botM = 50;
+  const tb = $('topbar'), bb = $('botbar');
+  try{
+    if (tb && tb.offsetHeight) topM = tb.offsetTop + tb.offsetHeight + 10;
+    if (bb && bb.offsetHeight) botM = bb.offsetHeight + 14;
+  }catch(e){}
+  const availH = Math.max(80, r.height - topM - botM);
+  view.z = Math.max(0.04, Math.min((r.width - 40) / stage.w, availH / stage.h));
   view.x = (r.width - stage.w * view.z) / 2;
-  view.y = 50 + (r.height - 96 - stage.h * view.z) / 2;
+  view.y = topM + Math.max(0, availH - stage.h * view.z) / 2;
   view.user = false;
 }
 function s2w(px, py){ return { x: (px - view.x) / view.z, y: (py - view.y) / view.z }; }
@@ -1717,7 +1760,7 @@ function drawOverlay(){
   }
   if (!selL) return;
   // ручки выбранного слоя
-  const hs = 9;
+  const hs = HS_HANDLE;
   function handle(x, y, kind, idx, style){
     const p = w2s(x, y);
     ctx.beginPath();
@@ -1736,7 +1779,8 @@ function drawOverlay(){
     selL.mesh.pts.forEach((p, i) => {
       const s = w2s(p.x, p.y);
       ctx.beginPath();
-      ctx.rect(s.x - 6, s.y - 6, 12, 12);
+      const mpr = isTouch ? 10 : 6;
+      ctx.rect(s.x - mpr, s.y - mpr, mpr*2, mpr*2);
       ctx.fillStyle = '#fff'; ctx.fill();
       ctx.strokeStyle = '#43e0a0'; ctx.lineWidth = 1.5; ctx.stroke();
     });
@@ -1758,7 +1802,7 @@ function drawOverlay(){
     mp.forEach((p, i) => {
       const s = w2s(p.x, p.y);
       ctx.beginPath();
-      ctx.arc(s.x, s.y, 7, 0, 6.2832);
+      ctx.arc(s.x, s.y, isTouch ? 11 : 7, 0, 6.2832);
       ctx.fillStyle = '#ffb454'; ctx.fill();
       ctx.strokeStyle = '#241a08'; ctx.lineWidth = 1; ctx.stroke();
     });
@@ -1780,7 +1824,7 @@ const pointers = new Map();
 let drag = null; // {kind:'corner'|'mesh'|'mask'|'pan'|'pinch', ...}
 let lastTapT = 0, lastTapIdx = -1;
 function hitHandle(L, wx, wy){
-  const th = 16 / view.z;
+  const th = HIT_R / view.z;
   if (L.type === 'quad' || L.type === 'text'){
     for (let i = 0; i < 4; i++){
       if (dist(L.corners[i], {x: wx, y: wy}) < th) return {kind:'corner', idx:i};
@@ -1840,7 +1884,7 @@ uic.addEventListener('pointerdown', e => {
         const t = clamp(((px-ax.x)*(bx.x-ax.x) + (py-ax.y)*(bx.y-ax.y)) / (L2*L2), 0, 1);
         const qx = ax.x + (bx.x-ax.x)*t, qy = ax.y + (bx.y-ax.y)*t;
         const d = Math.hypot(px-qx, py-qy);
-        if (d < 14 / 1 && (!best || d < best.d)) best = {d, i, t};
+        if (d < (isTouch ? 24 : 14) && (!best || d < best.d)) best = {d, i, t};
       }
       if (best){
         pushUndo();
@@ -2110,7 +2154,9 @@ function renderProps(){
     uiBtns(s2, [
       ['▭ Квад', () => addLayer('quad')],
       ['▦ Сетка', () => addLayer('mesh')],
-      ['🧊 Куб 3D', () => addLayer('cube')]
+      ['🧊 Куб 3D', () => addLayer('cube')],
+      ['✨ Демо', () => demoProject()],
+      ['🎆 НГ-шоу', () => demoNY()]
     ]);
     return;
   }
@@ -2192,7 +2238,7 @@ function renderProps(){
 function renderSourcePicker(P, getSrc, setSrc, faceIdx, L){
   const kinds = [
     ['color', '🎨', 'Цвет'], ['gradient', '🌈', 'Градиент'], ['text', '🔤', 'Текст'],
-    ['pattern', '📐', 'Тест-паттерн'], ['image', '🖼', 'Картинка'], ['video', '🎬', 'Видео'],
+    ['pattern', '📐', 'Паттерн'], ['image', '🖼', 'Картинка'], ['video', '🎬', 'Видео'],
     ['camera', '📷', 'Камера'], ['shader', '✨', 'Эффект']
   ].filter(k => !(faceIdx != null && k[0] === 'camera')); // камера — только для обычных слоёв
   const grid = el('div', 'kindgrid');
@@ -2569,7 +2615,7 @@ $('btnHelp').addEventListener('click', () => openHelp());
 $('btnPlay').addEventListener('click', () => {
   state.master.freeze = !state.master.freeze;
   $('btnPlay').classList.toggle('act', state.master.freeze);
-  $('btnPlay').textContent = state.master.freeze ? '▶ Плей' : '⏸ Пауза';
+  $('btnPlay').innerHTML = state.master.freeze ? '▶<span class="bl"> Плей</span>' : '⏸<span class="bl"> Пауза</span>';
   syncSoon();
 });
 $('btnBlack').addEventListener('click', () => {
@@ -2587,6 +2633,9 @@ $('masterBright').addEventListener('input', e => { state.master.brightness = par
 // mobile drawers
 $('btnLayers').addEventListener('click', () => { $('left').classList.toggle('open'); $('right').classList.remove('open'); });
 $('btnProps').addEventListener('click', () => { $('right').classList.toggle('open'); $('left').classList.remove('open'); });
+document.querySelectorAll('.pclose').forEach(b => b.addEventListener('click', () => {
+  const pn = $(b.dataset.close); if (pn) pn.classList.remove('open');
+}));
 // add menu
 const addmenu = $('addmenu');
 $('btnAdd').addEventListener('click', e => {
